@@ -618,28 +618,9 @@ export interface RunFilter extends Page {
   status?: RunStatus | undefined;
 }
 
-export interface QueueView {
-  running: {
-    /** Empty for another user's run (Phase 11: the queue is shared, the run is not). */
-    runId: string;
-    botId: string;
-    origin: RunOrigin;
-    /** False when the run is another user's. */
-    mine: boolean;
-    startedAt: string;
-  } | null;
-  queued: {
-    runId: string;
-    botId: string;
-    origin: RunOrigin;
-    queuedAt: string;
-  }[];
-}
-
 export interface RunService {
   list(filter: RunFilter): Promise<RunSummary[]>;
   get(id: string): Promise<RunView>;
-  queue(userId?: string): Promise<QueueView>;
   /**
    * Queued runs, and owner runs that wait or run; `conflict` otherwise. A
    * running one is still `running` in the answer: its event stream says when

@@ -20,6 +20,7 @@ export type ToolErrorCode =
   | "internal"
   // Phase 4 (memory)
   | "page_limit"
+  | "page_changed" // another run or the owner changed it since this run read it
   | "not_writer"
   | "title_taken"
   // Phase 5 (calendar proposals)

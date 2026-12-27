@@ -13,7 +13,8 @@ import type { SandboxConfig } from "../config.js";
 import type { SandboxInstruments } from "../observe/sandbox-instruments.js";
 import type { RunEventBus } from "../runs/events.js";
 import { failWaiting, requeueWaiting } from "../runs/queue.js";
-import { iso, type Sql } from "../runs/sql.js";
+import { SANDBOX_TOOLS } from "../runs/origin.js";
+import { iso, type Q, type Sql } from "../runs/sql.js";
 import type {
   SandboxFailure,
   SandboxStatus,
@@ -53,6 +54,21 @@ export interface ManagerDeps {
 
 export function hashProxyToken(token: string): Buffer {
   return createHash("sha256").update(token, "utf8").digest();
+}
+
+/**
+ * True for a sandbox (`sandboxes.bot_id`) that a run which goes on has used
+ * or waited for. Runs of several bots go on at once: without this they would
+ * take each other's sandboxes between two calls and start again and again.
+ * Read from the runs themselves, so nothing has to be given back.
+ */
+export function neededByRun(q: Q) {
+  return q`exists (
+    select 1 from runs r where r.bot_id = sandboxes.bot_id
+      and ((r.status in ('queued', 'running') and r.sandbox_waits > 0)
+        or (r.status = 'running' and exists (
+          select 1 from run_tool_calls c where c.run_id = r.id
+            and c.tool = any(${[...SANDBOX_TOOLS]}::text[])))))`;
 }
 
 export class SandboxManager {
@@ -189,7 +205,8 @@ export class SandboxManager {
 
   /**
    * Starts the bot's sandbox unless it is starting or ready. With every slot
-   * taken it stops the idlest sandbox not in view and not in use; with none
+   * taken it stops the idlest sandbox not in view and not in use by a call
+   * or by a run that goes on; with none
    * to stop it stays stopped and records `waiting_for_slot`. Returns the
    * status after the decision; the start itself goes on in the background.
    */
@@ -237,6 +254,7 @@ export class SandboxManager {
           select bot_id from sandboxes
           where status = 'ready' and view_since is null and bot_id is not null
             and not (bot_id = any(${inUse}::uuid[]))
+            and not (${neededByRun(tx)})
           order by last_used_at nulls first, ready_at limit 1`;
         const victim = victims[0]?.bot_id;
         if (!victim) {
@@ -520,7 +538,7 @@ export class SandboxManager {
     );
   }
 
-  // ------------------------------------------------------------ the queue
+  // ------------------------------------------------------------ waiting runs
 
   /** The sandbox became usable: the bot's waiting runs are queued again. */
   async available(botId: string): Promise<void> {
@@ -534,31 +552,34 @@ export class SandboxManager {
     }
   }
 
-  /** A slot freed: runs of bots that waited for one are queued again (they start the sandbox again). */
-  private async slotFreed(): Promise<void> {
+  /**
+   * A sandbox stopped, or a run ended that needed its own: the sandboxes
+   * that wait for a slot start. Their runs are queued again once the sandbox
+   * is ready (available), not now: each time a run starts only to wait again
+   * counts toward its limit of waits.
+   */
+  async slotFreed(): Promise<void> {
     try {
-      const rows = await this.d.sql<{ bot_id: string }[]>`
-        update sandboxes set waiting_for_slot = false
-        where waiting_for_slot and bot_id is not null returning bot_id`;
-      let any = false;
-      for (const r of rows) {
-        const ids = await requeueWaiting(this.d.sql, r.bot_id);
-        for (const id of ids)
-          this.d.bus?.emit(id, { type: "status", status: "queued" });
-        any ||= ids.length > 0;
-      }
-      if (any) this.d.poke?.();
+      const rows = await this.d.sql<{ bot_id: string; wanted: boolean }[]>`
+        update sandboxes s set waiting_for_slot = false
+        where s.waiting_for_slot and s.bot_id is not null
+        returning s.bot_id, exists (select 1 from runs r where r.bot_id = s.bot_id
+          and r.status in ('running', 'waiting_sandbox')) as wanted`;
+      for (const r of rows)
+        if (r.wanted) await this.ensureStarted(r.bot_id, "run");
     } catch {
       // The minute check repeats this.
     }
   }
 
   /**
-   * The minute check: waiting runs whose sandbox is usable now are queued
+   * The minute check: sandboxes that wait for a slot are tried again; waiting
+   * runs whose sandbox is usable now are queued
    * (covers a ready that came before the run was set aside), and runs that
    * waited longer than the limit fail.
    */
   async checkWaiting(): Promise<void> {
+    await this.slotFreed();
     const bots = await this.d.sql<{ bot_id: string }[]>`
       select distinct r.bot_id from runs r join sandboxes s on s.bot_id = r.bot_id
       where r.status = 'waiting_sandbox' and s.status = 'ready' and s.view_since is null`;

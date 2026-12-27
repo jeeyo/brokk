@@ -6,7 +6,6 @@
 //   POST   /api/runs/{id}/cancel   queued runs, and any active owner run (Stop); 409 conflict otherwise
 //   POST   /api/runs/{id}/wrong    { targetKind, targetId, note? } -> 201 the mark
 //   DELETE /api/wrong/{id}         204
-//   GET    /api/queue              { running, queued }
 //
 // The event stream carries reply text to the browser only. Each event's
 // data is one JSON object (api-types.ts, RunEventMap); `done` carries the
@@ -185,8 +184,4 @@ export function registerRunRoutes(
     await runs.removeWrong(idParam(req));
     return noContent;
   });
-
-  route(app, deps, "GET", "/api/queue", async (req) =>
-    ok(await runs.queue(userOf(req).id)),
-  );
 }

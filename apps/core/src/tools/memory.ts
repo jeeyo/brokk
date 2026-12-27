@@ -190,7 +190,7 @@ export const memoryRead: ToolDef = {
 export const memoryWrite: ToolDef = {
   name: "memory_write",
   description:
-    "Write one of your private memory pages. A page with the same title (or the given pageId) is replaced; otherwise a new page is made. Give the ids of the messages you took it from.",
+    "Write one of your private memory pages. A page with the same title (or the given pageId) is replaced; otherwise a new page is made. On page_changed someone else changed the page meanwhile: read it again, then write. Give the ids of the messages you took it from.",
   inputSchema: {
     type: "object",
     properties: {

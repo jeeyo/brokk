@@ -394,14 +394,6 @@ const cases: Case[] = [
 
   {
     method: "GET",
-    url: "/api/queue",
-    service: "runs",
-    fn: "queue",
-    args: [ME],
-    status: 200,
-  },
-  {
-    method: "GET",
     url: `/api/runs?botId=${BOT}&origin=timer&status=failed&limit=5`,
     service: "runs",
     fn: "list",

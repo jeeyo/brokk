@@ -275,7 +275,7 @@ describe("the live reply's clock and attempts", () => {
     const live = startLive(RUN, "running", 95_000, NOW);
     expect(live.since).toBe(NOW - 95_000);
     expect(elapsed(NOW - live.since)).toBe("1:35");
-    expect(live).toMatchObject({ text: "", tools: [], waitingFor: undefined });
+    expect(live).toMatchObject({ text: "", tools: [] });
   });
 
   it("starts at now without an elapsed time, and never in the future", () => {

@@ -46,7 +46,6 @@ import {
   type OutputService,
   type PushService,
   type SandboxService,
-  type QueueView,
   type RequestService,
   type RunEvent,
   type RunFilter,
@@ -922,37 +921,6 @@ function runService(d: ServiceDeps): RunService {
           requestIds: requests.map((x) => x.id),
         },
         views: await runViews(d.sql, r.id),
-      };
-    },
-    async queue(userId?: string): Promise<QueueView> {
-      // Someone else's run shows as running (the queue is shared) but not
-      // whose or what: its ids and origin are left out.
-      const rows = await d.sql<(RunRow & { user_id: string })[]>`
-        select r.*, b.user_id from runs r join bots b on b.id = r.bot_id
-        where r.status in ('running', 'queued')
-          and (${userId ?? null}::uuid is null or b.user_id = ${userId ?? null}::uuid
-            or r.status = 'running')
-        order by status = 'running' desc, priority, queued_at`;
-      const running = rows.find((r) => r.status === "running");
-      const mine = !running || !userId || running.user_id === userId;
-      return {
-        running: running
-          ? {
-              runId: mine ? running.id : "",
-              botId: mine ? running.bot_id : "",
-              origin: running.origin,
-              mine,
-              startedAt: isoOrNull(running.started_at) as string,
-            }
-          : null,
-        queued: rows
-          .filter((r) => r.status === "queued")
-          .map((r) => ({
-            runId: r.id,
-            botId: r.bot_id,
-            origin: r.origin,
-            queuedAt: isoOrNull(r.queued_at) as string,
-          })),
       };
     },
     async cancel(runId) {

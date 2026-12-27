@@ -11,8 +11,8 @@ It is opinionated because it solves my problems within my limits. Some agent
 platforms give every agent a computer of its own. My cluster can't: it has one
 model server and little memory to spare. So in brokk:
 
-- **Bots take turns.** One run at a time, on one model. What you type goes
-  ahead of your bots' background work, and users get fair turns.
+- **Bots share one model.** They run at the same time, and brokk sends each
+  request as it comes. Your model server decides how many it answers at once.
 - **A bot gets a sandbox only when it needs one.** It is small, starts on first
   use, stops when idle, and only two run at once by default.
 - **Bots sleep until something happens.** Timers, triggers and watches wake
@@ -75,13 +75,13 @@ flowchart TB
     you([You, on your phone]) --> core
 
     subgraph cluster[Your Kubernetes cluster]
-        core["<b>brokk-core</b><br/>web app, scheduler, run queue,<br/>tools and approvals"]
+        core["<b>brokk-core</b><br/>web app, scheduler,<br/>tools and approvals"]
         harness["<b>brokk-harness</b><br/>runs the bots' conversations<br/>(OpenCode)"]
         db[(PostgreSQL)]
         integrations["<b>Integrations</b><br/>LINE, calendar,<br/>FreshRSS, Prometheus"]
         decision["<b>brokk-decision</b><br/>is this worth waking a bot?"]
         sandbox["<b>Sandboxes</b><br/>one per bot, on demand"]
-        core -->|one run at a time| harness
+        core -->|runs| harness
         harness -->|tool calls| core
         core --> db
         core --> integrations
@@ -95,8 +95,8 @@ flowchart TB
     sandbox --> web((The web))
 ```
 
-- **brokk-core** is the centre. It serves the web app, decides which run is
-  next, and is the only way a bot can do anything: every tool call comes back
+- **brokk-core** is the centre. It serves the web app, starts the runs, and
+  is the only way a bot can do anything: every tool call comes back
   to it and is checked against what that bot was granted.
 - **brokk-harness** holds the conversation with the model through
   [OpenCode](https://opencode.ai), with all of OpenCode's own abilities to

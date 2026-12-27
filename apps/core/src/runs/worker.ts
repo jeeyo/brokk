@@ -1,5 +1,6 @@
-// The run worker (addendum, "The run worker"). One run at a time; every call
-// to OpenCode goes through harness/client.ts.
+// The run worker (addendum, "The run worker"). Starts every queued run at
+// once, beside those already going (queue.ts); every call to OpenCode goes
+// through harness/client.ts.
 
 import { userOfBot } from "../users/store.js";
 import { getLogger, getTracer, context } from "@brokk/telemetry";
@@ -59,7 +60,6 @@ import {
   failWaiting,
   interruptedRuns,
   markWaiting,
-  ownerRunQueued,
   queueOwnerRun,
   runRow,
   takeNext,
@@ -80,10 +80,8 @@ async function toolMsOf(q: Q, runId: string): Promise<number> {
 }
 
 export const SWEEP_MS = 5 * 60_000;
-/** How often an idle worker looks for due checkpoints; also after each run. */
+/** How often the worker looks for due checkpoints; also after each run. */
 const COMPACT_CHECK_MS = 60_000;
-/** How often a background checkpoint looks for a waiting owner run. */
-const COMPACT_YIELD_MS = 500;
 /** A failed background checkpoint is not tried again before this. */
 const COMPACT_RETRY_MS = 10 * 60_000;
 const INTERRUPT_WAIT_MS = 10_000;
@@ -159,9 +157,15 @@ export class RunWorker {
   private loopDone: Promise<void> | undefined;
   private lastSweep = 0;
   private wake: (() => void) | undefined;
+  /** Asked to look again while it was not waiting. */
+  private poked = false;
+  /** The runs going on now. */
+  private readonly active = new Set<Promise<void>>();
+  /** The look for a due checkpoint, and the writing of it, going on now. */
+  private background: Promise<void> | undefined;
   /** Stops the background checkpoint being written, if any. */
   private compacting: AbortController | undefined;
-  /** When an idle worker next looks for due checkpoints (Date.now()). */
+  /** When the worker next looks for due checkpoints (Date.now()). */
   private nextCompact = 0;
   /** Conversations whose background checkpoint failed: not before this time. */
   private readonly compactAfter = new Map<string, number>();
@@ -178,32 +182,41 @@ export class RunWorker {
 
   async stop(): Promise<void> {
     this.stopped = true;
-    this.compacting?.abort();
     this.wake?.();
     await this.loopDone;
+    this.compacting?.abort();
+    await Promise.all([...this.active, this.background]);
   }
 
-  /** Asks an idle worker to look at the queue now. */
+  /** Asks the worker to look at the queue now. */
   poke(): void {
+    this.poked = true;
     this.wake?.();
   }
 
   private async loop(): Promise<void> {
     await this.recover().catch(() => {});
     while (!this.stopped) {
-      let ran: boolean;
+      this.poked = false;
       try {
-        if (Date.now() - this.lastSweep >= SWEEP_MS) await this.sweep();
-        ran = await this.tick();
-        if (ran) this.nextCompact = 0;
-        else if (!this.stopped && Date.now() >= this.nextCompact) {
-          ran = await this.compact();
-          if (!ran) this.nextCompact = Date.now() + COMPACT_CHECK_MS;
+        // Only with nothing going on: a session just made is not in the
+        // database yet, and a sweep would take it for a leftover.
+        if (
+          this.active.size === 0 &&
+          !this.background &&
+          Date.now() - this.lastSweep >= SWEEP_MS
+        )
+          await this.sweep();
+        for (;;) {
+          const run = this.stopped ? undefined : await this.next();
+          if (!run) break;
+          this.launch(run);
         }
+        this.compactSoon();
       } catch {
-        ran = false;
+        // The database was away; tried again below.
       }
-      if (!ran && !this.stopped) {
+      if (!this.stopped && !this.poked) {
         await new Promise<void>((resolve) => {
           const t = setTimeout(resolve, this.d.pollMs ?? 1000);
           this.wake = () => {
@@ -216,39 +229,78 @@ export class RunWorker {
     }
   }
 
-  /** Takes and runs the next queued run. Returns false when the queue was empty. */
-  async tick(): Promise<boolean> {
-    const run = await takeNext(this.d.sql, (skipped) => {
+  private next(): Promise<RunRow | undefined> {
+    return takeNext(this.d.sql, (skipped) => {
       this.d.instruments.timerSkipped();
       this.d.bus.emit(skipped.id, { type: "status", status: "skipped" });
       this.d.bus.emit(skipped.id, { type: "done" });
     });
+  }
+
+  /** Runs it beside the others. */
+  private launch(run: RunRow): void {
+    const p = this.execute(run)
+      .catch(() => this.crashed(run.id).catch(() => {}))
+      .finally(() => {
+        this.active.delete(p);
+        // It may have left a checkpoint due, or its timer's next run waiting.
+        this.nextCompact = 0;
+        this.poke();
+      });
+    this.active.add(p);
+  }
+
+  /** A run whose end could not be stored must not stay `running`: its timer or watch would wait for it. */
+  private async crashed(runId: string): Promise<void> {
+    const run = await runRow(this.d.sql, runId);
+    if (run?.status !== "running") return;
+    await this.giveUp(run, "session_failed");
+    this.d.bus.emit(runId, { type: "status", status: "failed" });
+    this.d.bus.emit(runId, { type: "done" });
+  }
+
+  /** Looks for a due checkpoint beside the runs, one at a time. */
+  private compactSoon(): void {
+    if (this.stopped || this.background || Date.now() < this.nextCompact)
+      return;
+    this.nextCompact = Date.now() + COMPACT_CHECK_MS;
+    this.background = this.compact()
+      .then(
+        (wrote) => {
+          if (wrote) this.nextCompact = 0;
+        },
+        () => {},
+      )
+      .finally(() => {
+        this.background = undefined;
+        this.poke();
+      });
+  }
+
+  /**
+   * Takes the next queued run and waits until it ends. Returns false when
+   * there was none. For tests; the loop does not wait.
+   */
+  async tick(): Promise<boolean> {
+    const run = await this.next();
     if (!run) return false;
     await this.execute(run);
     return true;
   }
 
   /**
-   * With nothing queued: writes one due checkpoint, so that no reply waits
-   * for it. An owner run that is queued meanwhile stops it, and it starts
-   * again later; other runs wait for it. Returns false when none was due.
+   * Writes one due checkpoint in the background, so that no reply waits for
+   * it. A message that comes meanwhile is answered beside it, from the turns
+   * themselves. Returns false when none was due.
    */
   async compact(): Promise<boolean> {
-    const due = (await dueConversations(this.d.sql, this.d.config)).find(
-      (c) => (this.compactAfter.get(c.id) ?? 0) <= Date.now(),
-    );
-    if (!due) return false;
     const stop = new AbortController();
     this.compacting = stop;
-    const watch = setInterval(() => {
-      ownerRunQueued(this.d.sql).then(
-        (queued) => {
-          if (queued) stop.abort();
-        },
-        () => {},
-      );
-    }, COMPACT_YIELD_MS);
     try {
+      const due = (await dueConversations(this.d.sql, this.d.config)).find(
+        (c) => (this.compactAfter.get(c.id) ?? 0) <= Date.now(),
+      );
+      if (!due) return false;
       const outcome = await writeCheckpoint(
         this.checkpointDeps(),
         due.id,
@@ -261,40 +313,43 @@ export class RunWorker {
       else this.compactAfter.delete(due.id);
       return true;
     } finally {
-      clearInterval(watch);
       this.compacting = undefined;
     }
   }
 
   /** On start: `running` runs from an earlier process fail with interrupted_by_restart and are cleaned up. */
   async recover(): Promise<void> {
-    for (const run of await interruptedRuns(this.d.sql)) {
-      await this.d.sql`
-        update runs set status = 'failed', failure = 'interrupted_by_restart',
-          ended_at = ${iso(now())}::timestamptz, token_hash = null, session_id = null
-        where id = ${run.id} and status = 'running'`;
-      if (run.session_id) {
-        await this.d.harness
-          .removeSession(run.session_id)
-          .catch(() => this.cleanupFailed("session"));
-      }
+    for (const run of await interruptedRuns(this.d.sql))
+      await this.giveUp(run, "interrupted_by_restart");
+  }
+
+  /** Fails a run nothing works on any more, and cleans up after it. */
+  private async giveUp(run: RunRow, failure: RunFailure): Promise<void> {
+    await this.d.sql`
+      update runs set status = 'failed', failure = ${failure},
+        ended_at = ${iso(now())}::timestamptz, token_hash = null, session_id = null
+      where id = ${run.id} and status = 'running'`;
+    if (run.session_id) {
       await this.d.harness
-        .removeDirectory(run.id)
-        .catch(() => this.cleanupFailed("directory"));
-      await applyRunOutcome(
-        this.d.sql,
-        run,
-        "failed",
-        "interrupted_by_restart",
-        this.d.config.pauseAfterFailures,
-      );
-      log.warn("run.ended", {
-        "run.id": run.id,
-        "run.origin": run.origin,
-        "run.status": "failed",
-        "run.failure": "interrupted_by_restart",
-      });
+        .removeSession(run.session_id)
+        .catch(() => this.cleanupFailed("session"));
     }
+    await this.d.harness
+      .removeDirectory(run.id)
+      .catch(() => this.cleanupFailed("directory"));
+    await applyRunOutcome(
+      this.d.sql,
+      run,
+      "failed",
+      failure,
+      this.d.config.pauseAfterFailures,
+    );
+    log.warn("run.ended", {
+      "run.id": run.id,
+      "run.origin": run.origin,
+      "run.status": "failed",
+      "run.failure": failure,
+    });
   }
 
   /** Removes OpenCode sessions and session directories that belong to no running run. */
@@ -474,6 +529,8 @@ export class RunWorker {
       this.d.bus.setContext(run.id, undefined);
       this.d.bus.emit(run.id, { type: "status", status });
       this.d.bus.emit(run.id, { type: "done" });
+      // Its sandbox may be taken now, if another bot waits for one.
+      await this.d.sandbox?.slotFreed();
     });
   }
 

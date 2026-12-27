@@ -12,7 +12,6 @@ import type {
   ApiFeedPost,
   ApiGrant,
   ApiLineChatChoice,
-  ApiQueue,
   ApiRun,
   ApiRunSummary,
   ApiTimer,
@@ -119,7 +118,6 @@ export interface Phase3Api {
     steered: boolean;
   }>;
 
-  queue(): Promise<ApiQueue>;
   feed(q?: ListQuery): Promise<ApiFeedPost[]>;
   deleteFeedPost(id: string): Promise<void>;
   alerts(q?: ListQuery & { unread?: boolean }): Promise<ApiAlert[]>;
@@ -211,7 +209,6 @@ export function phase3Api(json: JsonCall): Phase3Api {
         ...(attachments?.length ? { attachments } : {}),
       }),
 
-    queue: () => json("GET", "/api/queue"),
     feed: (q = {}) => json("GET", `/api/feed${query({ ...q })}`),
     deleteFeedPost: (p) => json("DELETE", `/api/feed/${id(p)}`),
     alerts: (q = {}) => json("GET", `/api/alerts${query({ ...q })}`),

@@ -14,7 +14,7 @@ guides are in `docs/agents/`: read the one you need, when you need it.
 ## Layout
 
 ```
-apps/core/            brokk-core: web server, scheduler, run queue, tools, approvals
+apps/core/            brokk-core: web server, scheduler, runs, tools, approvals
 apps/web/             the web app (React), served by brokk-core
 apps/harness/         brokk-harness: OpenCode, one agent file per run origin
 apps/{line,caldav,freshrss,prometheus}/   one service per integration

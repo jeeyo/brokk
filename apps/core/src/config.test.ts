@@ -123,7 +123,7 @@ describe("loadConfig", () => {
     const runs = runsConfig(config);
     expect(runs).toMatchObject({
       toolServerPort: 8081,
-      deadlineSeconds: 600,
+      deadlineSeconds: 1800,
       messageLimit: 250,
       toolCallLimit: 60,
       checkpointTurns: 40,

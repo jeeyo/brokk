@@ -89,8 +89,9 @@ postgresql:
 core:
   image: {}
   extraEnv: []
-  # How long one run may take.
-  runDeadlineSeconds: 600
+  # How long one run may take. Bots run at the same time, so this includes the
+  # time your model server makes a request wait its turn.
+  runDeadlineSeconds: 1800
   resources:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 512Mi }

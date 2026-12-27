@@ -1,12 +1,10 @@
-// The run queue (addendum, "Queue"). One slot; the queue is the `runs`
-// table, taken with `for update skip locked`.
+// The run queue: the `runs` table, taken with `for update skip locked`.
 //
-// Phase 11 step 3, fair turns: the next run is that of the user who started
-// a run least recently; within a user, the lowest priority (owner chat
-// first), then the earliest `queued_at`. With one slot for everyone there is
-// no per-user "at once" limit: the turns share it. A freed sandbox goes the
-// same way, since its waiting runs are queued again. A run queued past the
-// user's daily limit is refused: `skipped` with `daily_limit`.
+// Every queued run starts at once, whatever else is running: how many
+// requests the model takes at a time is the model server's business. Only a
+// timer waits for its own earlier run, because both would be given the same
+// messages (its marks move when a run ends). A run queued past the user's
+// daily limit is refused: `skipped` with `daily_limit`.
 
 import { getLogger } from "@brokk/telemetry";
 import { now } from "../clock.js";
@@ -18,7 +16,6 @@ import {
 } from "../services.js";
 import { applyRunOutcome } from "../schedules/quarantine.js";
 import type { RunEventBus } from "./events.js";
-import { PRIORITY } from "./origin.js";
 import { addTurn, STOPPED_LINE } from "./turns.js";
 import { dailyLimitOf } from "../users/limits.js";
 import { iso, type Q, type Sql } from "./sql.js";
@@ -38,7 +35,6 @@ export interface RunRow {
   batch_id: string | null;
   status: RunStatus;
   failure: RunFailure | null;
-  priority: number;
   queued_at: string;
   started_at: string | null;
   ended_at: string | null;
@@ -89,10 +85,10 @@ export async function insertRun(q: Q, r: NewRun): Promise<string> {
   }
   const rows = await q<{ id: string }[]>`
     insert into runs (bot_id, origin, timer_id, trigger_id, watch_id, conversation_id, turn_id,
-      handoff_request_id, batch_id, status, failure, priority, queued_at, ended_at, start_by, instruction)
+      handoff_request_id, batch_id, status, failure, queued_at, ended_at, start_by, instruction)
     values (${r.botId}, ${r.origin}, ${r.timerId ?? null}, ${r.triggerId ?? null}, ${r.watchId ?? null},
       ${r.conversationId ?? null}, ${r.turnId ?? null}, ${r.handoffRequestId ?? null},
-      ${r.batchId ?? null}, ${status}, ${failure}, ${PRIORITY[r.origin]}, ${at}::timestamptz,
+      ${r.batchId ?? null}, ${status}, ${failure}, ${at}::timestamptz,
       ${status === "skipped" ? at : null}::timestamptz,
       ${r.startBy ? iso(r.startBy) : null}::timestamptz, ${r.instruction ?? null})
     returning id`;
@@ -101,7 +97,6 @@ export async function insertRun(q: Q, r: NewRun): Promise<string> {
     "run.id": id,
     "run.origin": r.origin,
     "bot.id": r.botId,
-    priority: PRIORITY[r.origin],
   });
   return id;
 }
@@ -115,13 +110,6 @@ export async function activeOwnerRun(
     select id, status from runs where conversation_id = ${conversationId} and origin = 'owner'
       and status in ('queued', 'running', 'waiting_sandbox') limit 1`;
   return rows[0];
-}
-
-/** Whether any owner run waits for the slot. */
-export async function ownerRunQueued(q: Q): Promise<boolean> {
-  const rows = await q`
-    select 1 from runs where origin = 'owner' and status = 'queued' limit 1`;
-  return rows.length > 0;
 }
 
 /** Queues an owner run; `busy` when the conversation already has one queued or running. */
@@ -166,22 +154,14 @@ export async function takeNext(
 ): Promise<RunRow | undefined> {
   for (;;) {
     const result = await sql.begin(async (tx) => {
-      // Fair turns (top of file): each user's last start is read; the run
-      // row itself is what is locked.
       const rows = await tx<RunRow[]>`
-        with owners as (
-          select b.user_id,
-            (select max(r3.started_at) from runs r3 join bots b3 on b3.id = r3.bot_id
-              where b3.user_id = b.user_id) as last_start
-          from (select distinct b.user_id from runs r join bots b on b.id = r.bot_id
-                where r.status = 'queued') b
-        )
         select r.* from runs r
-        join bots b on b.id = r.bot_id
-        join owners o on o.user_id = b.user_id
         where r.status = 'queued'
-        order by o.last_start nulls first, r.priority, r.queued_at, r.id
-        limit 1 for update of r skip locked`;
+          and (r.timer_id is null or not exists (
+            select 1 from runs o where o.timer_id = r.timer_id and o.id <> r.id
+              and o.status in ('running', 'waiting_sandbox')))
+        order by r.queued_at, r.id
+        limit 1 for update skip locked`;
       const run = rows[0];
       if (!run) return { run: undefined, skipped: false };
       const at = iso(now());
@@ -256,7 +236,7 @@ export async function markWaiting(q: Q, runId: string): Promise<number> {
 
 /**
  * Step 4: every waiting run of the bot is queued again with its original
- * priority and `queued_at`. A timer run's `start_by` applied only to its
+ * `queued_at`. A timer run's `start_by` applied only to its
  * first start. Returns the ids.
  */
 export async function requeueWaiting(q: Q, botId: string): Promise<string[]> {

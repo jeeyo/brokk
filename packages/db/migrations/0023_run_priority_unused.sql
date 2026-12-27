@@ -1,0 +1,1 @@
+ALTER TABLE "runs" ALTER COLUMN "priority" SET DEFAULT 0;

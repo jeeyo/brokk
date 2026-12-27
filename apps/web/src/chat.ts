@@ -156,8 +156,6 @@ export interface Live {
   /** The reply so far; drawn above the run's first card, as it will be stored. */
   text: string;
   tools: string[];
-  /** Runs ahead of this one while it is queued, this one included. */
-  waitingFor: number | undefined;
   /**
    * When the run was queued, in this browser's clock, for the elapsed time.
    * From the server's `elapsedMs`, so opening the page again keeps the time.
@@ -182,7 +180,6 @@ export function startLive(
     status,
     text: "",
     tools: [],
-    waitingFor: undefined,
     since: sinceOf(elapsedMs, nowMs),
   };
 }

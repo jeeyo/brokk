@@ -3,7 +3,7 @@
 // for a sandbox"):
 //
 //   every 60 s   stop ready sandboxes idle for BROKK_SANDBOX_IDLE_MINUTES
-//                (none in view, none with a tool call in progress)
+//                (none in view, none a run still needs)
 //   every 60 s   ready sandboxes the system reports gone become `expired`
 //   every 60 s   waiting runs: queue those whose sandbox is usable, fail
 //                those over BROKK_SANDBOX_WAIT_MAX_MINUTES
@@ -16,7 +16,7 @@
 import { errorType, getLogger } from "@brokk/telemetry";
 import { now } from "../clock.js";
 import { iso } from "../runs/sql.js";
-import type { SandboxManager } from "./manager.js";
+import { neededByRun, type SandboxManager } from "./manager.js";
 
 const log = getLogger("sandbox");
 
@@ -31,7 +31,8 @@ export async function stopIdle(manager: SandboxManager): Promise<string[]> {
   const rows = await manager.d.sql<{ bot_id: string }[]>`
     select bot_id from sandboxes
     where status = 'ready' and view_since is null and bot_id is not null
-      and (last_used_at is null or last_used_at <= ${cutoff}::timestamptz)`;
+      and (last_used_at is null or last_used_at <= ${cutoff}::timestamptz)
+      and not (${neededByRun(manager.d.sql)})`;
   const stopped: string[] = [];
   for (const r of rows) {
     if (manager.inUse(r.bot_id)) continue;

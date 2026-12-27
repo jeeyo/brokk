@@ -577,7 +577,8 @@ export function ownerNameFrom(v: string | undefined): string | undefined {
 
 export const RUNS_DEFAULTS = {
   toolServerPort: 8081,
-  deadlineSeconds: 600,
+  // Includes the time the model server makes a request wait its turn.
+  deadlineSeconds: 1800,
   messageLimit: 300,
   toolCallLimit: 60,
   sessionMaxChars: 200_000,
@@ -585,7 +586,7 @@ export const RUNS_DEFAULTS = {
   checkpointTurns: 40,
   checkpointChars: 60_000,
   checkpointMaxChars: 8_000,
-  checkpointDeadlineSeconds: 300,
+  checkpointDeadlineSeconds: 900,
   timerSkipMinutes: 30,
   triggerCollectSeconds: 300,
   lateArrivalMinutes: 10,

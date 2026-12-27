@@ -455,17 +455,85 @@ describe.skipIf(!adminUrl)(
       expect(batches.map((x) => x.status)).toEqual(["started", "collecting"]);
     });
 
-    it("takes a queued owner run before a trigger run, and that before a timer run", async () => {
+    it("runs bots side by side: a chat is answered while two other runs go on, and a sweep leaves them alone", async () => {
+      const [a, b] = [await bot("a"), await bot("b")];
+      scripts["timer"] = [[{ hang: true }]];
+      scripts["trigger"] = [[{ hang: true }]];
+      scripts["owner"] = [[{ text: "hello" }]];
+      worker.start();
+      try {
+        const timer = await insertRun(core.sql, { botId: a, origin: "timer" });
+        const trigger = await insertRun(core.sql, {
+          botId: b,
+          origin: "trigger",
+        });
+        const conv = await services.conversations.create(a);
+        await services.conversations.addTurn(conv.id, { text: "hi" });
+        worker.poke();
+        await expect
+          .poll(async () => (await lastRun("owner"))?.["status"])
+          .toBe("succeeded");
+        expect((await run(timer))?.["status"]).toBe("running");
+        expect((await run(trigger))?.["status"]).toBe("running");
+        expect(harness.sessions.size).toBe(2);
+        // Both reach their deadline by themselves, and leave nothing.
+        await expect
+          .poll(() => count("runs", "failure = 'deadline'"), { timeout: 8000 })
+          .toBe(2);
+      } finally {
+        await worker.stop();
+      }
+      expect(harness.sessions.size).toBe(0);
+      expect(harness.directories.size).toBe(0);
+    });
+
+    it("holds a timer's next run until its earlier one ends, and no other run", async () => {
       const b = await bot();
-      await insertRun(core.sql, { botId: b, origin: "timer" });
+      const [one, two] = [
+        await services.schedules.createTimer(b, timerArgs),
+        await services.schedules.createTimer(b, {
+          ...timerArgs,
+          label: "Evening",
+        }),
+      ];
+      const add = (timerId: string) =>
+        insertRun(core.sql, { botId: b, origin: "timer", timerId });
+      const first = await add(one.id);
+      expect((await takeNext(core.sql))?.id).toBe(first);
       clock.advance(1000);
-      await insertRun(core.sql, { botId: b, origin: "trigger" });
+      const second = await add(one.id);
       clock.advance(1000);
-      await insertRun(core.sql, { botId: b, origin: "owner" });
-      const order = [];
-      for (let i = 0; i < 3; i++)
-        order.push((await takeNext(core.sql))?.origin);
-      expect(order).toEqual(["owner", "trigger", "timer"]);
+      const other = await add(two.id);
+      expect((await takeNext(core.sql))?.id).toBe(other);
+      expect(await takeNext(core.sql)).toBeUndefined();
+      await core.sql`update runs set status = 'waiting_sandbox' where id = ${first}`;
+      expect(await takeNext(core.sql)).toBeUndefined();
+      await core.sql`update runs set status = 'succeeded' where id = ${first}`;
+      expect((await takeNext(core.sql))?.id).toBe(second);
+    });
+
+    it("fails a run whose end could not be stored, so that its timer goes on", async () => {
+      const b = await bot();
+      const id = await insertRun(core.sql, { botId: b, origin: "timer" });
+      const broken = new RunWorker({
+        ...ctx,
+        harness,
+        toolServer: tools,
+        instruments: {
+          ...noRunInstruments,
+          queueWait: () => {
+            throw new Error("broken");
+          },
+        },
+      });
+      broken.start();
+      try {
+        await expect
+          .poll(async () => (await run(id))?.["failure"])
+          .toBe("session_failed");
+      } finally {
+        await broken.stop();
+      }
     });
 
     it("stops a run at its deadline and removes its session; three failures pause the trigger; resume starts it again", async () => {
@@ -1158,7 +1226,7 @@ describe.skipIf(!adminUrl)(
       ];
       scripts["checkpoint"] = [[{ text: "SUMMARY-OF-1-TO-42" }]];
       await worker.tick();
-      // The reply does not wait for it: it is written once nothing is queued.
+      // The reply does not wait for it: it is written in the background.
       expect(await count("conversation_checkpoints")).toBe(0);
       expect(await worker.compact()).toBe(true);
       expect(await worker.compact()).toBe(false);
@@ -1257,24 +1325,21 @@ describe.skipIf(!adminUrl)(
       expect(first).toBe(1);
     });
 
-    it("stops a background checkpoint for an owner's message, stores nothing, and writes it afterwards", async () => {
+    it("answers an owner's message beside a background checkpoint", async () => {
       const conv = await withTurns(41);
-      scripts["checkpoint"] = [[{ hang: true }], [{ text: "SUMMARY" }]];
+      scripts["checkpoint"] = [[{ waitMs: 600 }, { text: "SUMMARY" }]];
       const compacting = worker.compact();
       while (!harness.history[0]?.prompts.length)
         await new Promise((r) => setTimeout(r, 5));
       await services.conversations.addTurn(conv, { text: "hello" });
-      await compacting;
-      expect(harness.history[0]?.outcome).toBe("interrupted");
-      expect(harness.sessions.size).toBe(0);
-      expect(harness.directories.size).toBe(0);
-      expect(await count("conversation_checkpoints")).toBe(0);
       await worker.tick();
       expect((await lastRun("owner"))?.["status"]).toBe("succeeded");
-      expect(await worker.compact()).toBe(true);
+      expect(await count("conversation_checkpoints")).toBe(0);
+      expect(await compacting).toBe(true);
+      // The message and its answer came after what it sums up.
       const [cp] = await core.sql`
         select through_seq, text, run_id from conversation_checkpoints`;
-      expect(cp).toEqual({ through_seq: 43, text: "SUMMARY", run_id: null });
+      expect(cp).toEqual({ through_seq: 41, text: "SUMMARY", run_id: null });
     });
 
     it("does not try a failed background checkpoint again at once", async () => {

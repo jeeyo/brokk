@@ -36,7 +36,6 @@ export interface RunTraceRow {
   id: string;
   bot_id: string;
   origin: string;
-  priority: number;
   queued_at: string;
   sandbox_waits: number;
   trace_parent: string | null;
@@ -86,7 +85,6 @@ export async function withRunSpan<T>(
         "run.id": run.id,
         "run.origin": run.origin,
         "bot.id": run.bot_id,
-        priority: run.priority,
       },
     },
     parent,

@@ -26,7 +26,7 @@ import { noRunInstruments } from "../observe/instruments.js";
 import { createServices } from "../runs/create-services.js";
 import { RunEventBus } from "../runs/events.js";
 import { createSandboxService } from "../sandbox/service.js";
-import { insertRun, queueOwnerRun, takeNext } from "../runs/queue.js";
+import { insertRun, queueOwnerRun } from "../runs/queue.js";
 import { testConfig } from "../test-support.js";
 import { setWatchAccess, type WatchAccess } from "../watches/access.js";
 import { FIRST_ADMIN_ID } from "./store.js";
@@ -325,24 +325,9 @@ describe.skipIf(!adminUrl)("two users on PostgreSQL 17", () => {
     ]);
   });
 
-  it("takes turns by user, refuses runs past the daily limit, and counts use (step 3)", async () => {
+  it("refuses runs past the daily limit, and counts use (step 3)", async () => {
     await core.sql`update runs set status = 'succeeded', ended_at = now() where status in ('queued', 'running')`;
-    // The admin started a run just now; the other user has not today.
-    await core.sql`update runs set started_at = now() where bot_id = ${ownerBotId}`;
-    const ownerChat = await insertRun(core.sql, {
-      botId: ownerBotId,
-      origin: "owner",
-    });
-    const beeTimer = await insertRun(core.sql, {
-      botId: beeBotId,
-      origin: "timer",
-    });
-    // The other user's timer run goes first, though the admin's is an
-    // older, higher-priority chat run: turns go by who ran least recently.
-    expect((await takeNext(core.sql))?.id).toBe(beeTimer);
-    await core.sql`update runs set status = 'succeeded' where id = ${beeTimer}`;
-    expect((await takeNext(core.sql))?.id).toBe(ownerChat);
-    await core.sql`update runs set status = 'succeeded' where id = ${ownerChat}`;
+    await insertRun(core.sql, { botId: beeBotId, origin: "timer" });
 
     // Limits: only the admin sets them; a run past the daily one is refused.
     const limitsPath = `/api/users/${beeId}/limits`;

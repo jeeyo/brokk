@@ -246,13 +246,3 @@ export function conversationTitle(c: {
 }): string {
   return c.title?.trim() || `Conversation of ${formatDateTime(c.createdAt)}`;
 }
-
-/** How many runs this one waits for: the running one and those ahead. */
-export function runsAhead(
-  queue: { running: unknown; queued: { runId: string }[] },
-  runId: string,
-): number {
-  const at = queue.queued.findIndex((q) => q.runId === runId);
-  const ahead = at < 0 ? queue.queued.length : at;
-  return ahead + (queue.running ? 1 : 0);
-}

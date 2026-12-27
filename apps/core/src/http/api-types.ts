@@ -25,7 +25,6 @@ import type {
   SandboxOpenView,
   SandboxStatus,
   SandboxView,
-  QueueView,
   ReadMessageView,
   RequestState,
   RunOrigin,
@@ -90,7 +89,6 @@ export interface ApiRun extends RunView {
 export type ApiRunRead = RunReadView;
 export type ApiRunMessage = ReadMessageView;
 export type ApiToolCall = ToolCallView;
-export type ApiQueue = QueueView;
 // Phase 6
 export type ApiView = StoredView;
 export type ApiViewSummary = ViewSummary;

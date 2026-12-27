@@ -429,6 +429,32 @@ describe.skipIf(!adminUrl)("lane A memory on PostgreSQL 17", () => {
     expect(await count("memory_pages", "run_read_chat")).toBe(0);
   });
 
+  it("refuses to replace a page another run changed meanwhile, until it is read again", async () => {
+    const b = await bot();
+    await ownerRun(b, [
+      { tool: "memory_write", args: { title: "Ann", text: "one" } },
+      { text: "done" },
+    ]);
+    // As if a run beside the next one writes the page just after it starts.
+    await core.sql`update memory_pages set body = 'two', updated_at = updated_at + interval '1 second'`;
+    const write = {
+      tool: "memory_write",
+      args: { title: "Ann", text: "three" },
+    };
+    const first = await ownerRun(b, [write, { text: "done" }]);
+    expect(first.session.toolResults[0]?.text).toBe("page_changed");
+    const [page] = await core.sql`select body from memory_pages`;
+    expect(page?.["body"]).toBe("two");
+    clock.advance(2000);
+    await core.sql`update memory_pages set updated_at = updated_at + interval '1 second'`;
+    const again = await ownerRun(b, [
+      { tool: "memory_read", args: { title: "Ann" } },
+      write,
+      { text: "done" },
+    ]);
+    expect(again.session.toolResults[1]?.isError).toBe(false);
+  });
+
   // ------------------------------------------------------------ Thai search
 
   it("finds each of the ten C7 Thai notes as the first result for its phrase", async () => {

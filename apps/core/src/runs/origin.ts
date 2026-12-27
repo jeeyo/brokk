@@ -128,15 +128,6 @@ export function originAllows(mode: TokenMode, tool: string): boolean {
   return ORIGIN_TOOLS[mode].includes(tool);
 }
 
-/** The run priority by origin: 0 owner, 1 trigger, handed task and watch, 2 timer. */
-export const PRIORITY: Readonly<Record<RunOrigin, number>> = {
-  owner: 0,
-  trigger: 1,
-  handed_task: 1,
-  watch: 1,
-  timer: 2,
-};
-
 /** OpenCode offers MCP tools as `<server>_<tool>`; the server is `brokk`. */
 export const OPENCODE_PREFIX = "brokk_";
 export function openCodeName(tool: string): string {

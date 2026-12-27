@@ -1,9 +1,8 @@
 // A bot's one conversation (Phase 9: the bot's page): the turns, newest at
 // the bottom, loaded 100 at a time upward; the input; the streamed reply;
 // confirmation cards in place; notes from hand-offs; the posts and alerts of
-// its timer and trigger runs; brokk's own `mark` lines; "Start fresh"; and
-// "waiting for N runs" while the owner run is queued. A calendar proposal's
-// card (one with `approval`) is drawn with ApprovalCard, every other card
+// its timer and trigger runs; brokk's own `mark` lines; and "Start fresh". A
+// calendar proposal's card (one with `approval`) is drawn with ApprovalCard, every other card
 // with ConfirmCard. A `view` turn (Phase 6) is drawn in place with A2uiView.
 //
 // The query may hold `ask` (text put in the input, from "Ask to change" on
@@ -58,13 +57,7 @@ import { Meta } from "../components/Meta";
 import { Problem } from "../components/Notice";
 import { Markdown } from "../components/Markdown";
 import { TypingDots } from "../components/TypingDots";
-import {
-  runsAhead,
-  formatDateTime,
-  formatMs,
-  label,
-  runFailureLabels,
-} from "../format";
+import { formatDateTime, formatMs, label, runFailureLabels } from "../format";
 import {
   chatQuery,
   composerAction,
@@ -94,7 +87,6 @@ export const TURN_MAX = 20_000;
 export const ATTACHMENTS_MAX = 10;
 /** After a send, how long the button that turned into Stop ignores a tap. */
 export const STOP_GUARD_MS = 600;
-export const QUEUE_POLL_MS = 3_000;
 /** While the page is open, how often to look for the bot's new turns. */
 export const CONV_POLL_MS = 5_000;
 /** How close to the bottom still counts as following it. */
@@ -219,31 +211,6 @@ export function ConversationPage({ id }: { id: string }) {
   }, [activeRunId, activeStatus, follow, live?.runId]);
 
   useEffect(() => () => stopRef.current?.(), []);
-
-  // While queued: "waiting for N runs".
-  const queuedRun = live?.status === "queued" ? live.runId : undefined;
-  useEffect(() => {
-    if (!queuedRun) return;
-    let cancelled = false;
-    const read = () =>
-      api.queue().then(
-        (q) => {
-          if (!cancelled)
-            setLive((l) =>
-              l && l.runId === queuedRun
-                ? { ...l, waitingFor: runsAhead(q, queuedRun) }
-                : l,
-            );
-        },
-        () => {},
-      );
-    void read();
-    const timer = window.setInterval(read, QUEUE_POLL_MS);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [queuedRun]);
 
   // While the page is open, the bot's timer and trigger runs post turns
   // (posts, alerts, notes, cards) with no stream of their own: look for
@@ -755,9 +722,7 @@ function LiveReply({ live }: { live: Live }) {
         </p>
       ) : live.status === "queued" ? (
         <p className="m-0 text-muted-foreground" data-testid="waiting">
-          {live.waitingFor && live.waitingFor > 0
-            ? `Waiting for ${live.waitingFor} ${live.waitingFor === 1 ? "run" : "runs"}`
-            : "Queued"}
+          Queued
         </p>
       ) : live.text ? (
         // Drawn as the stored reply will be, so it does not change look

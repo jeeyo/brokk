@@ -300,6 +300,27 @@ export async function writePrivatePage(
   }
 }
 
+/**
+ * Whether someone else changed the page after the run last read it, or after
+ * the run began when it has not read it. A write replaces the whole page, and
+ * several runs of one bot go on at once: without this, one would undo what
+ * the other had just noted.
+ */
+async function changedMeanwhile(
+  q: Q,
+  page: PageRow,
+  runId: string,
+): Promise<boolean> {
+  if (page.written_by === "run" && page.source_run_id === runId) return false;
+  const rows = await q`
+    select 1 from runs r where r.id = ${runId}
+      and ${page.updated_at}::timestamptz > greatest(r.started_at, (
+        select max(c.started_at) from run_tool_calls c
+        where c.run_id = r.id and c.tool = 'memory_read' and c.outcome = 'ok'
+          and c.result -> 'items' -> 0 ->> 'pageId' = ${page.id}))`;
+  return rows.length > 0;
+}
+
 async function write(
   q: Q,
   w: PrivateWrite,
@@ -324,6 +345,8 @@ async function write(
       for update`;
     page = rows[0];
   }
+  if (page && (await changedMeanwhile(q, page, w.runId)))
+    throw new ToolError("page_changed");
 
   // Phase 9: a link to a page not written yet is left out, not refused, so
   // a run writing several linked pages need not order them.

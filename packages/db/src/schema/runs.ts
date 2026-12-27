@@ -75,15 +75,6 @@ export const RUN_FAILURES_COUNTING = [
   "sandbox_unavailable",
 ] as const satisfies readonly RunFailure[];
 
-/** Queue priority by origin: lower runs first. */
-export const RUN_PRIORITY = {
-  owner: 0,
-  trigger: 1,
-  handed_task: 1,
-  watch: 1,
-  timer: 2,
-} as const satisfies Record<RunOrigin, number>;
-
 export const runs = pgTable(
   "runs",
   {
@@ -121,7 +112,8 @@ export const runs = pgTable(
     }),
     status: text("status").$type<RunStatus>().notNull(),
     failure: text("failure").$type<RunFailure>(),
-    priority: smallint("priority").notNull(),
+    /** Not used any more; kept so that the release before still works on this database. */
+    priority: smallint("priority").notNull().default(0),
     queuedAt: timestamptz("queued_at")
       .notNull()
       .default(sql`now()`),

@@ -530,6 +530,45 @@ describe.skipIf(!adminUrl)("Phase 7 sandboxes on PostgreSQL 17", () => {
     manager.endUse(c);
   });
 
+  it("does not take the sandbox of a run that goes on; the bot that waits gets it when the run ends", async () => {
+    const [a, b, c] = [await bot(), await bot(), await bot()];
+    await startReady(a);
+    await startReady(b);
+    const fetchPage = { tool: "web_fetch", args: { url: PAGE } };
+    scripts["trigger"] = [
+      [fetchPage, { waitMs: 1000 }, { text: "a" }],
+      [fetchPage, { waitMs: 1000 }, { text: "b" }],
+      [fetchPage, { text: "c, too early" }],
+      [fetchPage, { text: "c" }],
+    ];
+    const [ra, rb] = [await run(a), await run(b)];
+    const going = [worker.tick(), worker.tick()];
+    await expect
+      .poll(async () =>
+        Number(
+          (await core.sql`select count(*) from run_tool_calls`)[0]?.["count"],
+        ),
+      )
+      .toBe(2);
+    // Idle for longer than the idle stop, and still needed.
+    await core.sql`update sandboxes set last_used_at = now() - interval '1 day'`;
+    expect(await stopIdle(manager)).toEqual([]);
+    const rc = await run(c);
+    await worker.tick();
+    expect((await runState(rc)).status).toBe("waiting_sandbox");
+    expect([await status(a), await status(b)]).toEqual(["ready", "ready"]);
+
+    await Promise.all(going);
+    await expect.poll(async () => (await runState(rc)).status).toBe("queued");
+    await worker.tick();
+    expect(await runState(rc)).toMatchObject({
+      status: "succeeded",
+      sandbox_waits: 1,
+    });
+    expect((await runState(ra)).status).toBe("succeeded");
+    expect((await runState(rb)).status).toBe("succeeded");
+  });
+
   // ------------------------------------------------------------ restart, files, deletion
 
   it("a restart kills every sandbox the fake lists, marks rows stopped with restart, and clears the view flag", async () => {

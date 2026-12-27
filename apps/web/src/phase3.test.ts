@@ -6,7 +6,6 @@ import {
   addTime,
   formatSeconds,
   parseChatIds,
-  runsAhead,
   scheduleProblem,
   toggleDay,
 } from "./format";
@@ -128,17 +127,6 @@ describe("schedule editing", () => {
     expect(parseChatIds("  ")).toBeNull();
     expect(formatSeconds(300)).toBe("5 min");
     expect(formatSeconds(0)).toBe("at once");
-  });
-});
-
-describe("queue position", () => {
-  it("counts the running run and those ahead", () => {
-    const q = {
-      running: { runId: "x" },
-      queued: [{ runId: "a" }, { runId: "b" }, { runId: "c" }],
-    };
-    expect(runsAhead(q, "b")).toBe(2);
-    expect(runsAhead({ running: null, queued: [{ runId: "a" }] }, "a")).toBe(0);
   });
 });
 
