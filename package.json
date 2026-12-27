@@ -4,18 +4,17 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "description": "A platform for personal agents that runs on its owner's Kubernetes cluster.",
+  "description": "An opinionated personal agents platform.",
   "packageManager": "pnpm@10.34.9",
   "engines": {
     "node": ">=26.0.0"
   },
   "scripts": {
     "build": "pnpm -r build",
-    "lint": "pnpm -r lint && eslint eslint.config.js && tsc -p scripts/tsconfig.json && eslint scripts dashboards && prettier --check package.json pnpm-workspace.yaml tsconfig.base.json eslint.config.js README.md .github scripts dashboards",
+    "lint": "pnpm -r lint && eslint eslint.config.js && tsc -p scripts/tsconfig.json && eslint scripts dashboards && prettier --check package.json pnpm-workspace.yaml tsconfig.base.json eslint.config.js README.md AGENTS.md CLAUDE.md docs .github scripts dashboards",
     "test": "pnpm -r --workspace-concurrency=1 test",
     "format": "prettier --write .",
-    "dashboards:check": "node scripts/dashboards.ts check && vitest run --config scripts/vitest.config.ts",
-    "dashboards:write": "node scripts/dashboards.ts write"
+    "dashboards:check": "node scripts/dashboards.ts check && vitest run --config scripts/vitest.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

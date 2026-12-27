@@ -7,7 +7,8 @@
 //
 // The fresh database takes the server's character settings (from initdb), so
 // the server must be created the way brokk's are: --lc-ctype=C.UTF-8. The
-// Thai trigram test fails otherwise; README.md has the docker command.
+// Thai trigram test fails otherwise; docs/agents/testing.md
+// has the docker command.
 import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import {
