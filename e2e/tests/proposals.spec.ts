@@ -221,9 +221,9 @@ atBothWidths(
     await expect(
       region.getByTestId("collection").filter({ hasText: "brokk tasks" }),
     ).toContainText("writable");
-    // Signed in (by the global setup) as brokk's Radicale account.
+    // Signed in (by the global setup) as the owner's Radicale account.
     await expect(region.getByTestId("signed-in-as")).toHaveText(
-      "Signed in as brokk",
+      "Signed in as owner",
     );
     await expect(
       region.getByRole("button", { name: "Change sign-in" }),
