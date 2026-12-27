@@ -1,22 +1,22 @@
 // Web search and web fetch (Phase 7 addendum, "Tools"), run in the bot's
 // sandbox browser through the sandbox's helper. They answer
 // `sandbox_not_ready` while the sandbox starts or remote view is open.
-// brokk parses no search engine's layout: the search page is read like any
-// other.
+//
+// With a Tavily key, web_search asks Tavily instead (tavily.ts) and needs no
+// sandbox. Without one the search page is read like any other: brokk parses
+// no search engine's layout.
 
 import { callSandbox, cut } from "../sandbox/tool-call.js";
-import {
-  ToolError,
-  type ToolCall,
-  type ToolDef,
-  type ToolOutput,
-} from "./types.js";
+import { tavilySearch } from "./tavily.js";
+import { ToolError, type ToolCall, type ToolDef } from "./types.js";
 
 export const QUERY_MAX = 500;
 export const URL_MAX = 2000;
 export const LINKS_MAX = 50;
 export const LINK_TEXT_MAX = 200;
 export const TITLE_MAX = 300;
+/** The text of one Tavily result: normally up to three 500-character pieces. */
+export const RESULT_TEXT_MAX = 3000;
 /** domcontentloaded, then up to 5 more seconds for a quiet network. */
 export const SETTLE_SECONDS = 5;
 /** Added to the page time for the call to reach the sandbox and back. */
@@ -81,7 +81,7 @@ export function checkUrl(v: unknown): string {
   return v;
 }
 
-async function load(url: string, call: ToolCall): Promise<ToolOutput> {
+async function load(url: string, call: ToolCall): Promise<PageResult> {
   const m = call.ctx.sandbox;
   if (!m) throw new ToolError("not_granted");
   const cfg = m.config;
@@ -100,7 +100,7 @@ async function load(url: string, call: ToolCall): Promise<ToolOutput> {
     },
     (cfg.navTimeoutSeconds + SETTLE_SECONDS + EXEC_MARGIN_SECONDS) * 1000,
   );
-  return { items: [pageOf(r, cfg.pageMaxChars)] };
+  return pageOf(r, cfg.pageMaxChars);
 }
 
 function only(args: Record<string, unknown>, keys: string[]): void {
@@ -111,7 +111,7 @@ function only(args: Record<string, unknown>, keys: string[]): void {
 export const webSearch: ToolDef = {
   name: "web_search",
   description:
-    "Search the web in your sandbox browser. Returns the search page's address, status, title, visible text and first links. Answers sandbox_not_ready while the sandbox starts; then stop, the run is started again when it is ready.",
+    "Search the web. Returns the results' titles, addresses and text, or the search page itself with its first links. May answer sandbox_not_ready while your sandbox starts; then stop, the run is started again when it is ready.",
   inputSchema: {
     type: "object",
     properties: {
@@ -129,7 +129,26 @@ export const webSearch: ToolDef = {
       throw new ToolError("bad_input", "query");
     const m = call.ctx.sandbox;
     if (!m) throw new ToolError("not_granted");
-    return load(m.config.searchUrl.replace("{q}", encodeURIComponent(q)), call);
+    const { tavilyApiKey, searchUrl } = m.config;
+    if (tavilyApiKey) {
+      const results = await tavilySearch(tavilyApiKey, q);
+      return {
+        items: results.map((r) => ({
+          title: cut(r.title, TITLE_MAX),
+          url: cut(r.url, URL_MAX),
+          text: cut(r.text, RESULT_TEXT_MAX),
+        })),
+      };
+    }
+    const page = await load(
+      searchUrl.replace("{q}", encodeURIComponent(q)),
+      call,
+    );
+    // An engine that takes the browser for a bot answers with a challenge
+    // instead of results (DuckDuckGo: 202), which is no search.
+    if (page.status !== null && page.status !== 200)
+      throw new ToolError("search_unavailable");
+    return { items: [page] };
   },
 };
 
@@ -149,6 +168,6 @@ export const webFetch: ToolDef = {
   outsideTransaction: true,
   async run(args, call) {
     only(args, ["url"]);
-    return load(checkUrl(args["url"]), call);
+    return { items: [await load(checkUrl(args["url"]), call)] };
   },
 };

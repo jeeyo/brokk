@@ -44,6 +44,7 @@ secrets:
   freshrssToken: { name: brokk-freshrss-api, key: BROKK_FRESHRSS_API_TOKEN }
   prometheusToken:
     { name: brokk-prometheus-api, key: BROKK_PROMETHEUS_API_TOKEN }
+  tavilyKey: { name: brokk-tavily, key: BROKK_TAVILY_API_KEY }
   # The two restricted database logins (type kubernetes.io/basic-auth).
   dbEventSource: { name: brokk-db-event-source, key: password }
   dbHomeProxy: { name: brokk-db-home-proxy, key: password }
@@ -204,6 +205,10 @@ sandbox:
   memory: 256Mi
   maxRunning: 2
   idleMinutes: 10
+  # Web search through Tavily (tavily.com), which receives the bots' search
+  # queries; needs secrets.tavilyKey. False searches DuckDuckGo with the
+  # browser, which it often refuses as a bot.
+  tavily: false
   # A bot may reach hosts under this domain that are on its own list,
   # through brokk-sandbox-internal-proxy, which connects to internalProxy.upstream only.
   internalDomain: ""

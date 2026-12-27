@@ -412,6 +412,7 @@ export const featureParts: Readonly<Record<Feature, PartSpec>> = {
         ] as const
       ).map((name) => ({ name, required: false, check: isPositiveInt })),
       { name: "BROKK_SANDBOX_SEARCH_URL", required: false, check: isSearchUrl },
+      { name: "BROKK_TAVILY_API_KEY", required: false },
       { name: "BROKK_INTERNAL_DOMAIN", required: true, check: isDomain },
       {
         name: "BROKK_SANDBOX_INTERNAL_PROXY_URL",
@@ -704,6 +705,8 @@ export interface SandboxConfig {
   maxWaits: number;
   waitMaxMinutes: number;
   searchUrl: string;
+  /** Set: web_search asks Tavily, and searchUrl is not used. */
+  tavilyApiKey: string | undefined;
   pageMaxChars: number;
   navTimeoutSeconds: number;
   shellOutputMaxChars: number;
@@ -769,6 +772,7 @@ export function sandboxConfig(
     maxWaits: num("BROKK_SANDBOX_MAX_WAITS", d.maxWaits),
     waitMaxMinutes: num("BROKK_SANDBOX_WAIT_MAX_MINUTES", d.waitMaxMinutes),
     searchUrl: s["BROKK_SANDBOX_SEARCH_URL"] ?? d.searchUrl,
+    tavilyApiKey: s["BROKK_TAVILY_API_KEY"],
     pageMaxChars: num("BROKK_SANDBOX_PAGE_MAX_CHARS", d.pageMaxChars),
     navTimeoutSeconds: num(
       "BROKK_SANDBOX_NAV_TIMEOUT_SECONDS",

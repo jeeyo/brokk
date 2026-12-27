@@ -171,6 +171,9 @@ spec:
               value: {{ required "sandbox.internalDomain is required" .Values.sandbox.internalDomain }}
             - name: BROKK_SANDBOX_INTERNAL_PROXY_URL
               value: {{ include "brokk.url" (list . "sandbox-internal-proxy" 3128) }}
+            {{- if .Values.sandbox.tavily }}
+            {{- include "brokk.secretEnv" (list "BROKK_TAVILY_API_KEY" .Values.secrets.tavilyKey) | nindent 12 }}
+            {{- end }}
             {{- end }}
             {{- include "brokk.otelEnv" . | nindent 12 }}
             {{- with .Values.telemetry.traceUrlTemplate }}

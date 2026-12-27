@@ -207,6 +207,8 @@ export const TOOL_ERROR_CODES = [
   "navigation_failed",
   "bad_url",
   "timeout",
+  "search_unavailable",
+  "search_limit",
   // Phase 13: no decision model is set up.
   "watches_off",
 ] as const;

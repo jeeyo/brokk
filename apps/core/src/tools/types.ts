@@ -44,6 +44,8 @@ export type ToolErrorCode =
   | "navigation_failed"
   | "bad_url"
   | "timeout"
+  | "search_unavailable" // the search service or engine did not serve it
+  | "search_limit" // the search service's rate or credits are used up
   | "watches_off" // Phase 13: no decision model is set up
   // Skills: granting one needs the bot's shell first.
   | "needs_shell";
@@ -75,7 +77,9 @@ export class ToolError extends Error {
       this.code === "integration_unavailable" ||
       this.code === "sandbox_error" ||
       this.code === "navigation_failed" ||
-      this.code === "timeout"
+      this.code === "timeout" ||
+      this.code === "search_unavailable" ||
+      this.code === "search_limit"
       ? "error"
       : "refused";
   }

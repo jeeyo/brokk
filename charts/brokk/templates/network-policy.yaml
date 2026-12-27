@@ -59,8 +59,8 @@ spec:
     {{- include "brokk.component" (list $ "to" $name 8080) | nindent 4 }}
     {{- end }}
     {{- end }}
-    {{- if .Values.push.enabled }}
-    # The browser vendors' push services.
+    {{- if or .Values.push.enabled (and .Values.sandbox.enabled .Values.sandbox.tavily) }}
+    # The browser vendors' push services, and Tavily's search API.
     - to:
         {{- include "brokk.publicInternet" . | nindent 8 }}
       ports:

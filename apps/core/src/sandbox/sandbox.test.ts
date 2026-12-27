@@ -310,6 +310,7 @@ describe("settings", () => {
       internalDomain: "example.test",
     });
     expect(c?.claimsUrl).toBeUndefined();
+    expect(c?.tavilyApiKey).toBeUndefined();
   });
 });
 

@@ -27,6 +27,7 @@ namespace. Only the first four are always needed.
 | `brokk-owner-login`                            | `BROKK_OWNER_PASSWORD_HASH`                                                                                   | `login.kind: password` |
 | `brokk-push-keys`                              | `BROKK_PUSH_VAPID_PUBLIC_KEY`, `BROKK_PUSH_VAPID_PRIVATE_KEY`                                                 | `push`                 |
 | `brokk-<name>-api`                             | `BROKK_<NAME>_API_TOKEN`                                                                                      | each integration       |
+| `brokk-tavily`                                 | `BROKK_TAVILY_API_KEY`                                                                                        | `sandbox.tavily`       |
 | `brokk-database`                               | `uri`                                                                                                         | your own PostgreSQL    |
 
 ```bash
@@ -59,6 +60,20 @@ helm install brokk charts/brokk --namespace brokk --values my-values.yaml
 
 Network policies are on. The chart stops with a message when it does not know
 where a server is that brokk has to reach (`networkPolicy.peers`).
+
+## Web search
+
+By default `web_search` opens DuckDuckGo in the sandbox's browser, and
+DuckDuckGo often refuses it as a bot. `sandbox.tavily: true` uses
+[Tavily](https://tavily.com)'s search API instead: `brokk-core` calls it with
+your key, and Tavily receives the bots' search queries. Create the secret
+first; `brokk-core` does not start without it. This reads the key without
+showing it:
+
+```bash
+read -rs KEY && printf %s "$KEY" | kubectl -n brokk create secret generic \
+  brokk-tavily --from-file=BROKK_TAVILY_API_KEY=/dev/stdin; unset KEY
+```
 
 ## Your data
 

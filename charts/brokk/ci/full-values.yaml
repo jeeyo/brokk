@@ -25,6 +25,7 @@ decision:
     providerModel: small,
   }
 sandbox:
+  tavily: true
   enabled: true
   image: ghcr.io/jeeyo/brokk/sandbox-pod:sha-0000000
   storageClass: sandbox

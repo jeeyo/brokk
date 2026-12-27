@@ -115,6 +115,7 @@ describe.skipIf(!adminUrl)("Phase 7 sandboxes on PostgreSQL 17", () => {
       node: "",
       opensandboxUrl: undefined,
       opensandboxApiKey: undefined,
+      tavilyApiKey: undefined,
       fakeUrl: "http://sandbox-fake.example.test",
       image: "brokk-sandbox:test",
       browserImage: "",
