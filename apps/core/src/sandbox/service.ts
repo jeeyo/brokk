@@ -16,7 +16,12 @@ import { claimName } from "./claims.js";
 import { normalizeHostnames } from "./internal-access.js";
 import type { SandboxManager } from "./manager.js";
 import type { ScreenRelay } from "./screen-relay.js";
-import { holdsSandboxGrant, sandboxRow, toolsOffered } from "./state.js";
+import {
+  holdsSandboxGrant,
+  sandboxRow,
+  shellOffered,
+  toolsOffered,
+} from "./state.js";
 
 const log = getLogger("sandbox");
 
@@ -98,6 +103,7 @@ export function createSandboxService(d: SandboxServiceDeps): SandboxService {
     }),
     async attach(id, rawName, bytes) {
       need();
+      if (!shellOffered(d.config)) throw new ServiceError("files_unavailable");
       const b = await bot(id);
       if (!b.tool_grants.includes("shell"))
         throw new ServiceError("needs_shell");

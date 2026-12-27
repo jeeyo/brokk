@@ -38,6 +38,8 @@ export const SERVICE_ERROR_STATUS = {
   sandbox_disabled: 409,
   // Attaching a file to a bot that does not hold the shell.
   needs_shell: 409,
+  // Attaching a file where no bot can run commands, so none could read it.
+  files_unavailable: 409,
   // Turning the shell off while the bot holds a skill (field: the skill).
   sandbox_in_use: 409,
   // An attachment over BOT_FILE_MAX_BYTES.
@@ -807,7 +809,8 @@ export interface SandboxService {
   openScreen(botId: string, socket: ScreenSocket): Promise<void>;
   /**
    * A file the owner attaches in the chat, kept until the bot's sandbox is
-   * ready (sandbox/files.ts). needs_shell unless the bot holds the shell.
+   * ready (sandbox/files.ts). needs_shell unless the bot holds the shell;
+   * files_unavailable where sandboxes have no shell.
    */
   attach(botId: string, name: unknown, bytes: Buffer): Promise<AttachedFile>;
 }

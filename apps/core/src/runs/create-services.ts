@@ -83,7 +83,7 @@ import { ownerOf } from "../http/ownership.js";
 import { disabledPushService } from "../push/service.js";
 import { createViewService, runViews, viewsByIds } from "../views/store.js";
 import { createSandboxService } from "../sandbox/service.js";
-import { SANDBOX_GRANTS } from "../sandbox/state.js";
+import { SANDBOX_GRANTS, shellOffered } from "../sandbox/state.js";
 import { claimForGrants, removeForBot } from "../sandbox/volumes.js";
 
 export interface ServiceDeps extends RunsContext {
@@ -484,14 +484,18 @@ function sizeText(n: number): string {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
-/** The line a message with attachments ends with, for the bot. */
+/**
+ * The line a message with attachments ends with, for the bot: which files
+ * and where. How to work on a kind of file belongs in a skill's SKILL.md.
+ */
 export function attachmentNote(
   files: readonly { name: string; size: number }[],
+  shell: boolean,
 ): string {
   const list = files
     .map((f) => `uploads/${f.name} (${sizeText(f.size)})`)
     .join(", ");
-  return `\n\n[Attached: ${list}. In your sandbox's files directory; use shell_run. Python has gpxpy, fitdecode, lxml, pandas and matplotlib; gpxpy.parse takes the file's contents: gpxpy.parse(open("uploads/<name>")).]`;
+  return `\n\n[Attached: ${list}. ${shell ? "In your sandbox's files directory; read them with shell_run." : "You have no tool that can open them."}]`;
 }
 
 export const FRESH_LINE =
@@ -714,7 +718,9 @@ function conversationService(d: ServiceDeps): ConversationService {
           throw new ServiceError("bad_input", "attachments");
         const turn = await addTurn(tx, c.id, {
           role: "owner",
-          text: files.length ? `${text}${attachmentNote(files)}` : text,
+          text: files.length
+            ? `${text}${attachmentNote(files, shellOffered(d.sandbox?.config))}`
+            : text,
         });
         if (!turn) throw new ServiceError("not_found");
         // addTurn locked the conversation, and the worker takes the same

@@ -26,6 +26,13 @@ export function toolsOffered(
   return config.browserImage ? ["browser"] : [];
 }
 
+/** Whether bots here can run commands, which attached files and skills need. */
+export function shellOffered(
+  config: { backend: string; browserImage: string } | undefined,
+): boolean {
+  return config !== undefined && toolsOffered(config).includes("shell");
+}
+
 export function holdsSandboxGrant(toolGrants: readonly string[]): boolean {
   return toolGrants.some((g) =>
     (SANDBOX_GRANTS as readonly string[]).includes(g),

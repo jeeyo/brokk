@@ -91,6 +91,7 @@ import { createOpenSandboxBackend } from "./sandbox/opensandbox-backend.js";
 import { createPodBackend } from "./sandbox/pod-backend.js";
 import { ScreenRelay } from "./sandbox/screen-relay.js";
 import { createSandboxService } from "./sandbox/service.js";
+import { shellOffered } from "./sandbox/state.js";
 
 // Phase 8: an uncaught error prints only its type (see @brokk/telemetry).
 installCrashHandlers({ serviceName: "brokk-core" });
@@ -263,8 +264,8 @@ async function main(): Promise<void> {
   if (runs) {
     // Phase 7: sandboxes (feature `sandbox`).
     const sandbox = sandboxConfig(config);
-    // Skills run in a bot's sandbox: offered only with sandboxes on.
-    if (sandbox) {
+    // Skills run commands in a bot's sandbox: offered only where bots can.
+    if (shellOffered(sandbox)) {
       const list = await loadSkills(
         process.env["BROKK_SKILLS_DIR"] ?? SKILLS_DIR_DEFAULT,
       );

@@ -12,7 +12,8 @@
 //   POST   /api/bots/{id}/files              the file's bytes (application/
 //                                            octet-stream, X-File-Name) -> 201
 //                                            { id, name, size, path }; needs_shell
-//                                            (409) unless the bot holds the shell
+//                                            (409) unless the bot holds the shell,
+//                                            files_unavailable (409) where no bot can
 //
 // The JSON routes pass the server's same-origin check (every POST, PUT and
 // DELETE) and the owner check, as every Phase 3 route. The screen upgrade is

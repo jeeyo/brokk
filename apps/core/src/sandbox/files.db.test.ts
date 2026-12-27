@@ -13,8 +13,9 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { createDb, runMigrations, type DbClient } from "@brokk/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { insertBot } from "../bots/store.js";
+import { insertBot, updateBot } from "../bots/store.js";
 import { attachmentNote } from "../runs/create-services.js";
+import { createSandboxService } from "./service.js";
 import { HELPER, type ExecResult } from "./backend.js";
 import {
   deliverPending,
@@ -76,9 +77,12 @@ describe("attachment names and pieces", () => {
   });
 
   it("notes the files for the bot", () => {
-    expect(attachmentNote([{ name: "ride.gpx", size: 1_258_291 }])).toContain(
-      "uploads/ride.gpx (1.2 MB)",
+    const files = [{ name: "photo.jpg", size: 1_258_291 }];
+    expect(attachmentNote(files, true)).toBe(
+      "\n\n[Attached: uploads/photo.jpg (1.2 MB). In your sandbox's files directory; read them with shell_run.]",
     );
+    // Where no bot runs commands it is not told to.
+    expect(attachmentNote(files, false)).not.toContain("shell_run");
   });
 });
 
@@ -137,6 +141,26 @@ describe.skipIf(!adminUrl)("attachments in the database", () => {
     expect(await deliverPending(core.sql, localExec(dir), bot, "sbx-1")).toBe(
       0,
     );
+  });
+
+  it("refuses an upload where sandboxes have no shell, even from a bot that holds it", async () => {
+    const bot = await insertBot(core.sql, {
+      name: `p${randomBytes(3).toString("hex")}`,
+      instructions: "x",
+    });
+    await updateBot(core.sql, bot, { toolGrants: ["shell"] });
+    const attach = (backend: string) =>
+      createSandboxService({
+        sql: core.sql,
+        manager: {} as never,
+        config: { backend, browserImage: "lightpanda" } as never,
+      }).attach(bot, "photo.jpg", Buffer.from("x"));
+    await expect(attach("pod")).rejects.toMatchObject({
+      code: "files_unavailable",
+    });
+    await expect(attach("opensandbox")).resolves.toMatchObject({
+      path: "uploads/photo.jpg",
+    });
   });
 
   it("leaves a file waiting when the sandbox fails, to try again", async () => {

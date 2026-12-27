@@ -798,6 +798,8 @@ function attachProblem(err: unknown): string {
     return "This bot needs the shell to work on files: turn it on in About, Sandbox.";
   if (code === "sandbox_disabled")
     return "Files need sandboxes, which are off.";
+  if (code === "files_unavailable")
+    return "Bots here cannot open files: their sandboxes have no shell.";
   if (code === "too_large" || (err instanceof ApiError && err.status === 413))
     return "Over 25 MB.";
   return "Could not attach.";
@@ -838,7 +840,7 @@ function Composer({
     let cancelled = false;
     sandboxApi.config().then(
       (c) => {
-        if (!cancelled) setCanAttach(c.enabled);
+        if (!cancelled) setCanAttach(c.tools.includes("shell"));
       },
       () => {},
     );

@@ -163,3 +163,32 @@ atBothWidths(
     });
   },
 );
+
+test("the chat offers no attaching where sandboxes have no shell", async ({
+  page,
+  request,
+}) => {
+  await prepare(page, request);
+  const bot = await api<Bot>(page, "POST", "/api/bots", {
+    name: uniqueName(),
+    instructions: "Look at pages.",
+  });
+  await page.route("**/api/sandbox/config", (route) =>
+    route.fulfill({
+      json: {
+        enabled: true,
+        tools: ["browser"],
+        screen: false,
+        internalDomain: null,
+        idleMinutes: 10,
+      },
+    }),
+  );
+  const read = page.waitForResponse("**/api/sandbox/config");
+  await page.goto(`/bots/${bot.id}`);
+  await read;
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Attach files" })).toHaveCount(
+    0,
+  );
+});
