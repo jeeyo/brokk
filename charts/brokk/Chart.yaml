@@ -4,6 +4,6 @@ description: A platform for personal agents ("bots") that runs on its owner's Ku
 type: application
 version: 0.1.0
 # The image tag every component uses unless its own `image.tag` is set.
-appVersion: sha-cf74334
+appVersion: sha-ac02939
 kubeVersion: ">=1.30.0-0"
 home: https://github.com/jeeyo/brokk
