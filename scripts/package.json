@@ -1,0 +1,10 @@
+{
+  "name": "@brokk/dashboards",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs the dashboards check (scripts/dashboards.ts) as part of pnpm -r test.",
+  "scripts": {
+    "test": "pnpm -w run dashboards:check"
+  }
+}

@@ -1,0 +1,17 @@
+node_modules/
+.pnpm-store/
+dist/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+.DS_Store
+
+# Phase 0 checks: kept on the owner's machine, not in git (2026-12-20).
+phase0/
+
+# A deployment's own values and manifests: they name its hosts.
+/deploy/

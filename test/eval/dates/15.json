@@ -1,0 +1,38 @@
+{
+  "id": "15",
+  "chatName": "เพื่อนบ้านคอนโด",
+  "ownerName": "โอม",
+  "messages": [
+    {
+      "sender": "เจ",
+      "text": "คืนนี้สองทุ่มลงไปกินหมูกระทะข้างล่างกัน",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "บีบี",
+      "text": "ได้",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "โอมมาด้วยนะ",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "โอม",
+      "text": "ไปครับ สองทุ่ม",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "คืนนี้สองทุ่ม",
+  "expected": {
+    "date": "2026-11-18",
+    "time": "20:00"
+  },
+  "why": "สองทุ่ม is 20:00; tonight is Wednesday 18 November.",
+  "confirmedByOwner": false
+}

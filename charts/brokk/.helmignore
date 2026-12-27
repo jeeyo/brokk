@@ -1,0 +1,4 @@
+.DS_Store
+ci/
+# dashboards/ is a link to the repository's; only its JSON and rules are used.
+dashboards/*.ts

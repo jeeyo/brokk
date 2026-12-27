@@ -1,0 +1,169 @@
+{
+  "date": "2026-11-21",
+  "model": "qwen3.8_27b",
+  "agree": 19,
+  "of": 20,
+  "labelsConfirmed": false,
+  "results": [
+    {
+      "id": "01",
+      "expected": "alert",
+      "actual": "alert",
+      "durationMs": 215180,
+      "tokensIn": 12558,
+      "tokensOut": 6429
+    },
+    {
+      "id": "02",
+      "expected": "alert",
+      "actual": "alert",
+      "durationMs": 175940,
+      "tokensIn": 6565,
+      "tokensOut": 5416
+    },
+    {
+      "id": "03",
+      "expected": "alert",
+      "actual": "alert",
+      "durationMs": 104164,
+      "tokensIn": 6207,
+      "tokensOut": 3174
+    },
+    {
+      "id": "04",
+      "expected": "alert",
+      "actual": "alert",
+      "durationMs": 210901,
+      "tokensIn": 12164,
+      "tokensOut": 6265
+    },
+    {
+      "id": "05",
+      "expected": "alert",
+      "actual": "alert",
+      "durationMs": 83520,
+      "tokensIn": 8625,
+      "tokensOut": 2417
+    },
+    {
+      "id": "06",
+      "expected": "alert",
+      "actual": "alert",
+      "durationMs": 79347,
+      "tokensIn": 8549,
+      "tokensOut": 2198
+    },
+    {
+      "id": "07",
+      "expected": "alert",
+      "actual": "alert",
+      "durationMs": 71844,
+      "tokensIn": 6262,
+      "tokensOut": 2112
+    },
+    {
+      "id": "08",
+      "expected": "alert",
+      "actual": "alert",
+      "durationMs": 165670,
+      "tokensIn": 6328,
+      "tokensOut": 5111
+    },
+    {
+      "id": "09",
+      "expected": "alert",
+      "actual": "alert",
+      "durationMs": 169929,
+      "tokensIn": 11218,
+      "tokensOut": 5038
+    },
+    {
+      "id": "10",
+      "expected": "alert",
+      "actual": "alert",
+      "durationMs": 154587,
+      "tokensIn": 6369,
+      "tokensOut": 4736
+    },
+    {
+      "id": "11",
+      "expected": "no_alert",
+      "actual": "no_alert",
+      "durationMs": 21854,
+      "tokensIn": 6099,
+      "tokensOut": 444
+    },
+    {
+      "id": "12",
+      "expected": "no_alert",
+      "actual": "no_alert",
+      "durationMs": 42836,
+      "tokensIn": 6119,
+      "tokensOut": 1189
+    },
+    {
+      "id": "13",
+      "expected": "no_alert",
+      "actual": "no_alert",
+      "durationMs": 27897,
+      "tokensIn": 6134,
+      "tokensOut": 685
+    },
+    {
+      "id": "14",
+      "expected": "no_alert",
+      "actual": "no_alert",
+      "durationMs": 21512,
+      "tokensIn": 6122,
+      "tokensOut": 470
+    },
+    {
+      "id": "15",
+      "expected": "no_alert",
+      "actual": "alert",
+      "durationMs": 152881,
+      "tokensIn": 10478,
+      "tokensOut": 4546
+    },
+    {
+      "id": "16",
+      "expected": "no_alert",
+      "actual": "no_alert",
+      "durationMs": 20810,
+      "tokensIn": 6122,
+      "tokensOut": 444
+    },
+    {
+      "id": "17",
+      "expected": "no_alert",
+      "actual": "no_alert",
+      "durationMs": 19791,
+      "tokensIn": 6074,
+      "tokensOut": 413
+    },
+    {
+      "id": "18",
+      "expected": "no_alert",
+      "actual": "no_alert",
+      "durationMs": 21829,
+      "tokensIn": 6104,
+      "tokensOut": 482
+    },
+    {
+      "id": "19",
+      "expected": "no_alert",
+      "actual": "no_alert",
+      "durationMs": 15679,
+      "tokensIn": 6007,
+      "tokensOut": 280
+    },
+    {
+      "id": "20",
+      "expected": "no_alert",
+      "actual": "no_alert",
+      "durationMs": 19964,
+      "tokensIn": 6132,
+      "tokensOut": 418
+    }
+  ]
+}

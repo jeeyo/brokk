@@ -1,0 +1,47 @@
+# brokk's alert rules (Phase 8 addendum, "Monitoring rules"), as a plain
+# Prometheus rule file: load it with `rule_files`, or wrap `groups` in a
+# PrometheusRule for the Prometheus Operator.
+#
+# No rule assumes a timer or trigger exists: each counts what happened. With
+# LINE switched off the connected gauge does not exist and the first rule
+# does not fire; the retention gauge exists only after the first pass.
+# Metric names come from dashboards/names.ts (checked by
+# `node scripts/dashboards.ts check`). No label holds text.
+groups:
+  - name: brokk
+    rules:
+      - alert: BrokkLineDisconnected
+        expr: max(brokk_integration_connected{integration="line"}) == 0
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: brokk has not been connected to LINE for 10 minutes.
+          dashboard: /d/brokk-integrations
+      - alert: BrokkSchedulePaused
+        expr: sum(brokk_schedules_paused) > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: A brokk timer or trigger is paused after failures.
+          dashboard: /d/brokk-overview
+      - alert: BrokkRunsFailing
+        expr: sum(increase(brokk_runs_total{outcome="failed"}[1h])) > 3
+        for: 0m
+        labels: { severity: warning }
+        annotations:
+          summary: More than 3 brokk runs failed in the last hour.
+          dashboard: /d/brokk-runs
+      - alert: BrokkRetentionLate
+        expr: time() - max(brokk_retention_last_success_seconds) > 2 * 86400
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          summary: brokk's daily retention pass has not finished for 2 days.
+          dashboard: /d/brokk-overview
+      - alert: BrokkSandboxStartsFailing
+        expr: sum(increase(brokk_sandbox_starts_total{outcome="failed"}[1h])) > 2
+        for: 0m
+        labels: { severity: warning }
+        annotations:
+          summary: More than 2 brokk sandbox starts failed in the last hour.
+          dashboard: /d/brokk-sandboxes

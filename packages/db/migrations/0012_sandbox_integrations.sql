@@ -1,0 +1,1 @@
+ALTER TABLE "integrations" ADD COLUMN "requires_sandbox" boolean DEFAULT false NOT NULL;

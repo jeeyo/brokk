@@ -1,0 +1,3 @@
+# Build context: sandbox-image/ only.
+helper/node_modules
+*.md

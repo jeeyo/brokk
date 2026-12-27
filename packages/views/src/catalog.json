@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "brokk:view:1",
+  "title": "brokk view catalog",
+  "description": "Three components for showing things to the owner: Text, List and Table. Every property is a literal. There are no images, inputs, buttons, actions or functions, and links are shown as plain text.",
+  "catalogId": "brokk:view:1",
+  "components": {
+    "Text": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": { "const": "Text" },
+            "text": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "The text to show, as plain text. Markdown is not drawn and links are not clickable."
+            },
+            "variant": {
+              "type": "string",
+              "enum": ["heading", "body", "caption"],
+              "default": "body",
+              "description": "A hint for the text style."
+            }
+          },
+          "required": ["component", "text"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "List": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": { "const": "List" },
+            "children": {
+              "type": "array",
+              "maxItems": 200,
+              "description": "The ids of the components shown one under another.",
+              "items": {
+                "$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentId"
+              }
+            }
+          },
+          "required": ["component", "children"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "Table": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": { "const": "Table" },
+            "columns": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "description": "The column headings.",
+              "items": { "type": "string", "maxLength": 500 }
+            },
+            "rows": {
+              "type": "array",
+              "maxItems": 200,
+              "description": "The rows, each a list of cells as long as columns.",
+              "items": {
+                "type": "array",
+                "items": { "type": "string", "maxLength": 500 }
+              }
+            }
+          },
+          "required": ["component", "columns", "rows"]
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  },
+  "$defs": {
+    "anyComponent": {
+      "oneOf": [
+        { "$ref": "#/components/Text" },
+        { "$ref": "#/components/List" },
+        { "$ref": "#/components/Table" }
+      ],
+      "discriminator": { "propertyName": "component" }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "14",
+  "chatName": "เพื่อนที่ทำงานเก่า",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "เจ",
+      "text": "เมื่อวานเจอแพรวที่ห้าง ใส่ชุดสวยมาก",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ต้า",
+      "text": "จริงดิ ไม่เจอนานแล้ว",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "คุยกันแป๊บนึง ดูมีความสุขดี",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ต้า",
+      "text": "ดีใจด้วย",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "แล้วก็ไปกินชาบูต่อ",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ต้า",
+      "text": "หิวเลย",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "no_alert",
+  "why": "The owner is mentioned in a story with no question.",
+  "confirmedByOwner": false
+}

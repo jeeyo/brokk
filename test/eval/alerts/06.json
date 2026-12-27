@@ -1,0 +1,220 @@
+{
+  "id": "06",
+  "chatName": "เพื่อนร่วมรุ่น",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "ก้อง",
+      "text": "ใครเห็นข่าวน้ำท่วมบ้าง",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "เห็น แถวบ้านเรายังโอเค",
+      "sentAt": "2026-11-15T19:01:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "ฝนตกหนักมากเมื่อคืน",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "รถติดยาวเลยเช้านี้",
+      "sentAt": "2026-11-15T19:03:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ก้อง",
+      "text": "เราออกจากบ้านหกโมงยังสายเลย",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "ทำงานที่บ้านดีกว่า",
+      "sentAt": "2026-11-15T19:05:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "หัวหน้าไม่ให้อะ",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "555 สู้ๆ",
+      "sentAt": "2026-11-15T19:07:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ก้อง",
+      "text": "กินข้าวกลางวันอะไรกัน",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "ข้าวมันไก่",
+      "sentAt": "2026-11-15T19:09:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "สลัด ลดน้ำหนัก",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "ก๋วยเตี๋ยวเรือ",
+      "sentAt": "2026-11-15T19:11:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ก้อง",
+      "text": "หิวเลย",
+      "sentAt": "2026-11-15T19:12:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "ส่งรูปมาดิ",
+      "sentAt": "2026-11-15T19:13:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "กินหมดแล้ว",
+      "sentAt": "2026-11-15T19:14:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "เสียดาย",
+      "sentAt": "2026-11-15T19:15:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ก้อง",
+      "text": "วันหยุดยาวไปไหนกัน",
+      "sentAt": "2026-11-15T19:16:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "กลับบ้านต่างจังหวัด",
+      "sentAt": "2026-11-15T19:17:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "นอนอยู่บ้าน",
+      "sentAt": "2026-11-15T19:18:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "ยังไม่รู้เลย",
+      "sentAt": "2026-11-15T19:19:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ก้อง",
+      "text": "ตั๋วรถทัวร์เต็มหมดแล้วมั้ง",
+      "sentAt": "2026-11-15T19:20:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "จองไว้ตั้งแต่เดือนที่แล้ว",
+      "sentAt": "2026-11-15T19:21:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "เก่งมาก",
+      "sentAt": "2026-11-15T19:22:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "วางแผนเก่ง",
+      "sentAt": "2026-11-15T19:23:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ก้อง",
+      "text": "หนังเรื่องใหม่ดูยัง",
+      "sentAt": "2026-11-15T19:24:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "ยัง ว่าจะดูอาทิตย์นี้",
+      "sentAt": "2026-11-15T19:25:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "ดูแล้ว สนุกนะ",
+      "sentAt": "2026-11-15T19:26:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "อย่าสปอยล์",
+      "sentAt": "2026-11-15T19:27:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ก้อง",
+      "text": "555 ไม่สปอยล์",
+      "sentAt": "2026-11-15T19:28:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "ไปดูด้วยกันไหม",
+      "sentAt": "2026-11-15T19:29:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "ได้ๆ",
+      "sentAt": "2026-11-15T19:30:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "เอาด้วย",
+      "sentAt": "2026-11-15T19:31:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ก้อง",
+      "text": "ว่าแต่แพรว เธอยังมีบัตรสมาชิกโรงหนังที่ลดครึ่งราคาอยู่ไหม ยืมใช้ได้หรือเปล่า",
+      "sentAt": "2026-11-15T19:32:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "ถ้าได้จะประหยัดไปเยอะ",
+      "sentAt": "2026-11-15T19:33:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "รอคำตอบแพรวนะ",
+      "sentAt": "2026-11-15T19:34:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "alert",
+  "why": "A question to the owner late in a long chat.",
+  "confirmedByOwner": false
+}

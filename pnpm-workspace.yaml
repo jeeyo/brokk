@@ -1,0 +1,14 @@
+packages:
+  - packages/*
+  - apps/*
+  # Lane B's request: the fakes and the browser tests have their own
+  # dependencies (@brokk/db, @playwright/test).
+  - test/fakes
+  - e2e
+  # Phase 8: runs `pnpm dashboards:check` inside `pnpm -r test`.
+  - scripts
+
+# esbuild (through drizzle-kit) ships its binary as an optional dependency;
+# its install script only re-checks it. Not run.
+ignoredBuiltDependencies:
+  - esbuild

@@ -1,0 +1,46 @@
+{
+  "id": "16",
+  "chatName": "ลูกพี่ลูกน้อง",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "นิด",
+      "text": "ทำไมฝนตกทุกวันเลยเนี่ย ใครจะไปรู้",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "หน้าฝนก็งี้แหละ",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "นิด",
+      "text": "ผ้าไม่แห้งเลย",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "ซื้อเครื่องอบผ้าเลยสิ",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "นิด",
+      "text": "แพงจะตาย",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "555",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "no_alert",
+  "why": "A rhetorical question.",
+  "confirmedByOwner": false
+}

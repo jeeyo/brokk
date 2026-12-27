@@ -1,0 +1,38 @@
+{
+  "id": "05",
+  "chatName": "ชมรมวิ่ง",
+  "ownerName": "เจน",
+  "messages": [
+    {
+      "sender": "โค้ชบอย",
+      "text": "วันอาทิตย์ที่จะถึงนี้วิ่งสวนลุมกัน",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "หมิว",
+      "text": "จัดไป",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "โค้ชบอย",
+      "text": "เจนมาด้วยนะ",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "เจน",
+      "text": "มาค่ะโค้ช",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "วันอาทิตย์ที่จะถึงนี้",
+  "expected": {
+    "date": "2026-11-22",
+    "time": null
+  },
+  "why": "The coming Sunday is 22 November.",
+  "confirmedByOwner": false
+}

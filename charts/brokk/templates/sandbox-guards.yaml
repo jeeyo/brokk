@@ -1,0 +1,218 @@
+{{- if and .Values.sandbox.enabled .Values.sandbox.guards.create }}
+{{- $ns := include "brokk.sandboxNamespace" . }}
+{{- $core := include "brokk.name" (list . "core") }}
+{{- $policy := include "brokk.name" (list . "sandbox-pods") }}
+{{- $guards := .Values.sandbox.guards }}
+# Everything that limits the bots' sandboxes. Bots run code of their own in
+# these pods, so each guard here matters.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $ns }}
+  annotations:
+    # It holds the bots' disks.
+    {{- include "brokk.keep" . | nindent 4 }}
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+{{- if $guards.defaultServiceAccount }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: default
+  namespace: {{ $ns }}
+automountServiceAccountToken: false
+{{- with $guards.pullSecrets }}
+imagePullSecrets:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $core }}-sandboxes
+  namespace: {{ $ns }}
+rules:
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["create", "get", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create", "get", "list", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create", "get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $core }}-sandboxes
+  namespace: {{ $ns }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $core }}-sandboxes
+subjects:
+  - kind: ServiceAccount
+    name: {{ $core }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: sandboxes
+  namespace: {{ $ns }}
+spec:
+  hard:
+    {{- toYaml $guards.quota | nindent 4 }}
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: sandbox-disk
+  namespace: {{ $ns }}
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        ephemeral-storage: 1Gi
+      default:
+        ephemeral-storage: 4Gi
+{{- if .Values.networkPolicy.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: {{ $ns }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# The internet, DNS and brokk-home-proxy; never the home network directly.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress
+  namespace: {{ $ns }}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        {{- include "brokk.publicInternet" . | nindent 8 }}
+    {{- include "brokk.egressDns" . | nindent 4 }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Release.Namespace }}
+          podSelector:
+            matchLabels:
+              app: {{ include "brokk.name" (list . "home-proxy") }}
+      ports:
+        - { protocol: TCP, port: 3128 }
+{{- end }}
+{{- if $guards.storageClass.create }}
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: {{ .Values.sandbox.storageClass }}
+provisioner: {{ required "sandbox.guards.storageClass.provisioner is required" $guards.storageClass.provisioner }}
+allowVolumeExpansion: true
+# A deleted bot's disk goes with its claim.
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+{{- with $guards.storageClass.parameters }}
+parameters:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- end }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: {{ $policy }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: {{ $ns }}
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+  variables:
+    {{- if .Values.sandbox.nodes }}
+    - name: sandboxNodes
+      expression: "['{{ join "', '" .Values.sandbox.nodes }}']"
+    {{- end }}
+    - name: sandboxImage
+      expression: "'{{ .Values.sandbox.image }}'"
+    {{- if .Values.sandbox.browserImage }}
+    - name: browserImage
+      expression: "'{{ .Values.sandbox.browserImage }}'"
+    {{- end }}
+    - name: emptyDirs
+      expression: "has(object.spec.volumes) ? object.spec.volumes.filter(v, has(v.emptyDir)).map(v, v.name) : []"
+  validations:
+    - expression: "has(object.spec.runtimeClassName) && object.spec.runtimeClassName == '{{ .Values.sandbox.runtimeClass }}'"
+      message: "sandbox pods must use runtimeClassName: {{ .Values.sandbox.runtimeClass }}"
+    - expression: "object.spec.containers.all(c, c.image == variables.sandboxImage)"
+      message: "sandbox pods may only run the pinned sandbox image"
+    {{- if .Values.sandbox.browserImage }}
+    - expression: >-
+        !has(object.spec.initContainers) || (size(object.spec.initContainers) <= 1
+          && object.spec.initContainers.all(c, c.name == 'browser'
+            && c.image == variables.browserImage
+            && has(c.restartPolicy) && c.restartPolicy == 'Always'
+            && !has(c.envFrom)
+            && (!has(c.env) || c.env.all(e, !has(e.valueFrom)))
+            && (!has(c.volumeMounts) || c.volumeMounts.all(m, m.name in variables.emptyDirs))))
+      message: "sandbox pods may have one init container: the pinned browser sidecar, with no secrets and only emptyDir mounts"
+    {{- else }}
+    - expression: "!has(object.spec.initContainers) || size(object.spec.initContainers) == 0"
+      message: "sandbox pods may not have init containers"
+    {{- end }}
+    - expression: "!has(object.spec.ephemeralContainers) || size(object.spec.ephemeralContainers) == 0"
+      message: "sandbox pods may not have ephemeral containers"
+    - expression: "has(object.spec.automountServiceAccountToken) && object.spec.automountServiceAccountToken == false"
+      message: "sandbox pods must set automountServiceAccountToken: false"
+    {{- if .Values.sandbox.nodes }}
+    - expression: >-
+        (has(object.spec.nodeSelector) && 'kubernetes.io/hostname' in object.spec.nodeSelector
+          && object.spec.nodeSelector['kubernetes.io/hostname'] in variables.sandboxNodes)
+        || (has(object.spec.affinity) && has(object.spec.affinity.nodeAffinity)
+          && has(object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution)
+          && size(object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms) > 0
+          && object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms.all(t,
+            !has(t.matchFields) && has(t.matchExpressions)
+            && t.matchExpressions.exists(e, e.key == 'kubernetes.io/hostname' && e.operator == 'In'
+              && size(e.values) > 0 && e.values.all(v, v in variables.sandboxNodes))))
+      message: "sandbox pods must be held to the sandbox nodes ({{ join ", " .Values.sandbox.nodes }})"
+    {{- end }}
+    - expression: "!has(object.spec.nodeName)"
+      message: "sandbox pods may not pick their node"
+    - expression: "!has(object.spec.tolerations) || object.spec.tolerations.all(t, has(t.key) && t.key.startsWith('node.kubernetes.io/'))"
+      message: "sandbox pods may not tolerate taints (beyond Kubernetes' own not-ready and unreachable ones)"
+    - expression: "!has(object.spec.volumes) || object.spec.volumes.all(v, has(v.emptyDir) || has(v.persistentVolumeClaim))"
+      message: "sandbox pods may only mount emptyDir and one bot claim"
+    - expression: "!has(object.spec.volumes) || object.spec.volumes.filter(v, has(v.persistentVolumeClaim)).size() <= 1"
+      message: "sandbox pods may mount at most one volume claim"
+    - expression: "!has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.persistentVolumeClaim) || v.persistentVolumeClaim.claimName.startsWith('bot-'))"
+      message: "a sandbox pod's volume claim must be a bot's (bot-<bot id>)"
+    - expression: "!(has(object.spec.hostNetwork) && object.spec.hostNetwork) && !(has(object.spec.hostPID) && object.spec.hostPID) && !(has(object.spec.hostIPC) && object.spec.hostIPC)"
+      message: "sandbox pods may not use the host's network, process or IPC namespaces"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: {{ $policy }}
+spec:
+  policyName: {{ $policy }}
+  validationActions: [Deny]
+{{- end }}

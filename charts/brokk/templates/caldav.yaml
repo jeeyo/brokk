@@ -1,0 +1,21 @@
+{{- define "brokk.caldav.env" -}}
+- name: BROKK_RADICALE_URL
+  value: {{ required "caldav.radicaleUrl is required" .Values.caldav.radicaleUrl }}
+- name: BROKK_CALDAV_STATE_DIR
+  value: /state
+{{ include "brokk.secretEnv" (list "BROKK_CALDAV_API_TOKEN" .Values.secrets.caldavToken) }}
+- name: BROKK_TIME_ZONE
+  value: {{ .Values.timeZone }}
+{{- end -}}
+{{- if .Values.caldav.enabled }}
+{{- $state := include "brokk.name" (list . "caldav-state") }}
+{{- $mounts := `
+- { name: tmp, mountPath: /tmp }
+- { name: state, mountPath: /state }` }}
+{{- $volumes := printf `
+- { name: tmp, emptyDir: { sizeLimit: 64Mi } }
+- { name: state, persistentVolumeClaim: { claimName: %s } }` $state }}
+{{ include "brokk.integration" (dict "root" . "name" "caldav" "values" .Values.caldav "recreate" true "env" (include "brokk.caldav.env" .) "mounts" $mounts "volumes" $volumes) }}
+---
+{{ include "brokk.claim" (list . $state .Values.caldav.stateSize) }}
+{{- end }}

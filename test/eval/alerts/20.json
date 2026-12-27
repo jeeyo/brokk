@@ -1,0 +1,46 @@
+{
+  "id": "20",
+  "chatName": "แก๊งกินเที่ยว",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "บีม",
+      "text": "บุฟเฟต์ที่ไปเมื่อวานคุ้มมาก",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "แพรวนี่กินเก่งที่สุดในกลุ่ม 555 ใครจะสู้ได้",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "แชมป์ตลอดกาล",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "โอ๊ต",
+      "text": "ร้านต้องขาดทุนแน่ๆ",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "555",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "รอบหน้าไปอีก",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "no_alert",
+  "why": "A joke about the owner.",
+  "confirmedByOwner": false
+}

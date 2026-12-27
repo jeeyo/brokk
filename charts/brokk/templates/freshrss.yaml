@@ -1,0 +1,27 @@
+{{- define "brokk.freshrss.env" -}}
+# No user or password: brokk-freshrss adds the event-source account.
+- name: BROKK_FRESHRSS_DATABASE_URL
+  value: postgresql://{{ include "brokk.dbHostPort" . }}/{{ .Values.postgresql.database }}
+{{ include "brokk.secretEnv" (list "BROKK_DB_EVENT_SOURCE_PASSWORD" .Values.secrets.dbEventSource) }}
+{{ include "brokk.secretEnv" (list "BROKK_FRESHRSS_API_TOKEN" .Values.secrets.freshrssToken) }}
+- name: BROKK_FRESHRSS_GREADER_URL
+  value: {{ required "freshrss.greaderUrl is required" .Values.freshrss.greaderUrl }}
+- name: BROKK_FRESHRSS_STATE_DIR
+  value: /state
+- name: BROKK_FRESHRSS_POLL_SECONDS
+  value: {{ int .Values.freshrss.pollSeconds | quote }}
+- name: BROKK_FRESHRSS_FIRST_LOOKBACK_HOURS
+  value: {{ int .Values.freshrss.firstLookbackHours | quote }}
+- name: BROKK_PORT
+  value: "8080"
+- name: TZ
+  value: {{ .Values.timeZone }}
+{{- end -}}
+{{- if .Values.freshrss.enabled }}
+{{- $state := include "brokk.name" (list . "freshrss-state") }}
+{{- $mounts := "- { name: state, mountPath: /state }" }}
+{{- $volumes := printf "- { name: state, persistentVolumeClaim: { claimName: %s } }" $state }}
+{{ include "brokk.integration" (dict "root" . "name" "freshrss" "values" .Values.freshrss "recreate" true "env" (include "brokk.freshrss.env" .) "mounts" $mounts "volumes" $volumes) }}
+---
+{{ include "brokk.claim" (list . $state .Values.freshrss.stateSize) }}
+{{- end }}

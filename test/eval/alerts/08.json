@@ -1,0 +1,46 @@
+{
+  "id": "08",
+  "chatName": "หอพักสุขใจ",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "ป้าแดง",
+      "text": "สวัสดีค่ะทุกคน",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ป้าแดง",
+      "text": "เดือนนี้ค่าน้ำขึ้นนิดหน่อยนะคะ",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "นิด",
+      "text": "รับทราบค่ะ",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ป้าแดง",
+      "text": "คุณแพรวคะ ค่าเช่าเดือนนี้ป้าโอนคืนส่วนเกินให้แล้วนะคะ ได้รับหรือยังคะ",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "นิด",
+      "text": "ขอบคุณค่ะป้า",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ป้าแดง",
+      "text": "ด้วยความยินดีค่ะ",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "alert",
+  "why": "A question to the owner phrased with polite particles only.",
+  "confirmedByOwner": false
+}

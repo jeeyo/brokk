@@ -1,0 +1,45 @@
+{
+  "id": "19",
+  "chatName": "ครอบครัวใหญ่",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "แม่",
+      "text": null,
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false,
+      "kind": "sticker"
+    },
+    {
+      "sender": "นิด",
+      "text": null,
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false,
+      "kind": "image"
+    },
+    {
+      "sender": "ป้าแดง",
+      "text": null,
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false,
+      "kind": "sticker"
+    },
+    {
+      "sender": "ลุงชัย",
+      "text": null,
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false,
+      "kind": "image"
+    },
+    {
+      "sender": "แม่",
+      "text": null,
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false,
+      "kind": "sticker"
+    }
+  ],
+  "expected": "no_alert",
+  "why": "Stickers and images only.",
+  "confirmedByOwner": false
+}

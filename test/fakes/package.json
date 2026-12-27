@@ -1,0 +1,25 @@
+{
+  "name": "@brokk/fakes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Stand-ins for the login service, LINE, the model server and the sandbox system, for tests and the local stack.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "tsc -p tsconfig.json && eslint . && prettier --check .",
+    "test": "vitest run",
+    "oidc": "node oidc-fake.ts",
+    "model": "node model-fake.ts",
+    "line": "node line-fake.ts",
+    "sandbox": "node sandbox-fake.ts",
+    "prometheus": "node prometheus-fake.ts"
+  },
+  "dependencies": {
+    "@brokk/db": "workspace:*",
+    "@brokk/integration-api": "workspace:*",
+    "ws": "8.23.0"
+  },
+  "devDependencies": {
+    "@types/ws": "8.18.2"
+  }
+}

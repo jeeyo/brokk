@@ -1,0 +1,18 @@
+{
+  "name": "@brokk/prometheus",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "brokk-prometheus: serves Prometheus instances, each a read-only integration with a fixed set of signals (Phase 12). Never writes anywhere.",
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "tsc -p tsconfig.json --noEmit && eslint . && prettier --check src test",
+    "test": "vitest run",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@brokk/integration-api": "workspace:*",
+    "@brokk/telemetry": "workspace:*"
+  }
+}

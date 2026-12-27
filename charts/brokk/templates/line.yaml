@@ -1,0 +1,43 @@
+{{- define "brokk.line.env" -}}
+# No user or password: brokk-line adds the event-source account.
+- name: BROKK_LINE_DATABASE_URL
+  value: postgresql://{{ include "brokk.dbHostPort" . }}/{{ .Values.postgresql.database }}
+{{ include "brokk.secretEnv" (list "BROKK_DB_EVENT_SOURCE_PASSWORD" .Values.secrets.dbEventSource) }}
+{{ include "brokk.secretEnv" (list "BROKK_LINE_API_TOKEN" .Values.secrets.lineToken) }}
+- name: BROKK_LINE_STATE_DIR
+  value: /state
+- name: BROKK_LINE_MEDIA_DIR
+  value: /media
+- name: BROKK_LINE_DEVICE
+  value: {{ .Values.line.device }}
+- name: BROKK_LINE_APP_VERSION
+  value: {{ .Values.line.appVersion | quote }}
+- name: BROKK_LINE_MEDIA_MAX_BYTES
+  value: {{ int64 .Values.line.mediaMaxBytes | quote }}
+- name: BROKK_LINE_RECOVER
+  value: {{ .Values.line.recover | quote }}
+- name: BROKK_LINE_MODE
+  value: {{ .Values.line.mode }}
+- name: BROKK_PORT
+  value: "8080"
+- name: TZ
+  value: {{ .Values.timeZone }}
+{{- end -}}
+{{- if .Values.line.enabled }}
+{{- $state := include "brokk.name" (list . "line-state") }}
+{{- $media := include "brokk.name" (list . "line-media") }}
+{{- $mounts := `
+- { name: state, mountPath: /state }
+- { name: media, mountPath: /media }
+- { name: tmp, mountPath: /tmp }` }}
+{{- $volumes := printf `
+- { name: state, persistentVolumeClaim: { claimName: %s } }
+- { name: media, persistentVolumeClaim: { claimName: %s } }
+- { name: tmp, emptyDir: { sizeLimit: 64Mi } }` $state $media }}
+{{ include "brokk.integration" (dict "root" . "name" "line" "values" .Values.line "recreate" true "env" (include "brokk.line.env" .) "mounts" $mounts "volumes" $volumes) }}
+---
+# The LINE login: losing this volume means signing in again.
+{{ include "brokk.claim" (list . $state .Values.line.stateSize) }}
+---
+{{ include "brokk.claim" (list . $media .Values.line.mediaSize) }}
+{{- end }}

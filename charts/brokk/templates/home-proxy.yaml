@@ -1,0 +1,75 @@
+{{- if .Values.sandbox.enabled }}
+{{- $name := include "brokk.name" (list . "home-proxy") }}
+# brokk-home-proxy: the only way from a sandbox to the home network. It
+# accepts a sandbox's token and a hostname on that bot's list, and connects
+# to one upstream.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "brokk.labels" (list . "home-proxy") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        {{- include "brokk.podLabels" (list . "home-proxy") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      {{- include "brokk.podCommon" (list . false) | nindent 6 }}
+      containers:
+        - name: brokk-home-proxy
+          image: {{ include "brokk.image" (list . "home-proxy" .Values.sandbox.homeProxy.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "brokk.containerSecurity" . | nindent 12 }}
+          ports:
+            - name: proxy
+              containerPort: 3128
+          env:
+            {{- include "brokk.secretEnv" (list "BROKK_DB_HOME_PROXY_PASSWORD" .Values.secrets.dbHomeProxy) | nindent 12 }}
+            - name: BROKK_HOME_PROXY_DATABASE_URL
+              value: postgresql://brokk_home_proxy:$(BROKK_DB_HOME_PROXY_PASSWORD)@{{ include "brokk.dbHostPort" . }}/{{ .Values.postgresql.database }}
+            - name: BROKK_HOME_PROXY_PORT
+              value: "3128"
+            - name: BROKK_HOME_PROXY_UPSTREAM
+              value: {{ required "sandbox.homeProxy.upstream is required" .Values.sandbox.homeProxy.upstream }}
+            {{- include "brokk.otelEnv" . | nindent 12 }}
+            {{- with .Values.sandbox.homeProxy.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            httpGet: { path: /healthz, port: proxy }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: proxy }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.sandbox.homeProxy.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: brokk
+spec:
+  selector:
+    app: {{ $name }}
+  ports:
+    - { name: proxy, protocol: TCP, port: 3128, targetPort: proxy }
+{{- end }}

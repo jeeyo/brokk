@@ -1,0 +1,23 @@
+# Build context for any image built from the repository root. Keep the same
+# entries as apps/core/Dockerfile.dockerignore: BuildKit reads that file for
+# apps/core/Dockerfile, while Docker's old builder reads only this one, and
+# without it would copy node_modules, the package store and any .env file
+# into the build context.
+**/node_modules
+**/dist
+.pnpm-store
+.git
+.github
+.env
+.env.*
+**/*.tsbuildinfo
+**/coverage
+**/test-results
+**/playwright-report
+phase0
+deploy
+docs
+*.md
+
+# Skills ship in the brokk-core image, SKILL.md included.
+!skills/**/*.md

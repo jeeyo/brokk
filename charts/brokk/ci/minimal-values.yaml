@@ -1,0 +1,12 @@
+# The least brokk runs with: the web UI and bots, no integrations.
+publicUrl: https://brokk.example.com
+login:
+  username: owner
+model:
+  url: http://models.models.svc.cluster.local:8080/v1
+  name: some-model
+networkPolicy:
+  peers:
+    model: { namespace: models, podLabels: { app: models } }
+  kubeApi:
+    cidrs: ["192.0.2.10/32"]

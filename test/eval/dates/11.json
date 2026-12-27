@@ -1,0 +1,38 @@
+{
+  "id": "11",
+  "chatName": "เพื่อนออฟฟิศเก่า",
+  "ownerName": "นิว",
+  "messages": [
+    {
+      "sender": "ซี",
+      "text": "ปาร์ตี้คริสต์มาส 25 ธันวาคม 2569 ที่บ้านเรานะ",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "แอน",
+      "text": "ไปแน่",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ซี",
+      "text": "นิวมาด้วยกันนะ",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "นิว",
+      "text": "ไปครับ",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "25 ธันวาคม 2569",
+  "expected": {
+    "date": "2026-12-25",
+    "time": null
+  },
+  "why": "2569 is the Buddhist era: 2026. 25 December 2026 is a Friday.",
+  "confirmedByOwner": false
+}

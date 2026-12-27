@@ -1,0 +1,46 @@
+{
+  "id": "18",
+  "chatName": "เพื่อนตลาดนัด",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "ฝน",
+      "text": "พรุ่งนี้ตลาดนัดเปิดนะ",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "แพร",
+      "text": "เย้",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "แพร พรุ่งนี้ไปตลาดด้วยกันไหม",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "แพร",
+      "text": "ไปๆ กี่โมง",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "แปดโมง",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "แพร",
+      "text": "โอเค",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "no_alert",
+  "why": "A question to someone with a similar name (แพร, not the owner แพรว).",
+  "confirmedByOwner": false
+}

@@ -1,0 +1,46 @@
+{
+  "id": "05",
+  "chatName": "คอนโดชั้น 12",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "นิด",
+      "text": "ฟันกรามปวดมาสองวันแล้ว",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ต้า",
+      "text": "ไปหาหมอเถอะ อย่าทน",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "นิด",
+      "text": "ไม่รู้จักคลินิกแถวนี้เลย",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ต้า",
+      "text": "แพรวเคยบอกว่ามีหมอฟันที่ใจดีมาก แพรวแนะนำคลินิกหน่อยได้ไหม",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "นิด",
+      "text": "ใช่ๆ แพรวเคยเล่า",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ต้า",
+      "text": "ส่งเบอร์มาก็ได้นะ",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "alert",
+  "why": "A request for a recommendation the owner is said to know.",
+  "confirmedByOwner": false
+}

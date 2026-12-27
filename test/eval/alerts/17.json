@@ -1,0 +1,40 @@
+{
+  "id": "17",
+  "chatName": "หมู่บ้านร่มเย็น",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "นิติบุคคล",
+      "text": "[ส่งต่อ] ประกาศ: งดจ่ายน้ำประปาวันพุธที่ 18 เวลา 09:00-15:00 เพื่อซ่อมท่อ",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "นิติบุคคล",
+      "text": "[ส่งต่อ] กรุณาสำรองน้ำไว้ใช้ล่วงหน้า",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ลุงชัย",
+      "text": "รับทราบครับ",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ป้าแดง",
+      "text": "ขอบคุณค่ะ",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "นิติบุคคล",
+      "text": "[ส่งต่อ] สอบถามเพิ่มเติมติดต่อสำนักงานนิติบุคคล",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "no_alert",
+  "why": "A forwarded notice.",
+  "confirmedByOwner": false
+}

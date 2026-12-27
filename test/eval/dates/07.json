@@ -1,0 +1,38 @@
+{
+  "id": "07",
+  "chatName": "ทีมโปรเจกต์",
+  "ownerName": "บอส",
+  "messages": [
+    {
+      "sender": "แพท",
+      "text": "ประชุมสรุปงานวันจันทร์สัปดาห์หน้านะ",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "นุ่น",
+      "text": "รับทราบ",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "แพท",
+      "text": "บอสสะดวกมั้ย",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "บอส",
+      "text": "สะดวกครับ จันทร์หน้า",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "วันจันทร์สัปดาห์หน้า",
+  "expected": {
+    "date": "2026-11-23",
+    "time": null
+  },
+  "why": "Monday of next week is 23 November.",
+  "confirmedByOwner": false
+}

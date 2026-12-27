@@ -1,0 +1,326 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $peers := .Values.networkPolicy.peers }}
+{{- $ports := .Values.networkPolicy.ports }}
+# Default deny for brokk's namespace, then each allowed path. Give brokk a
+# namespace of its own: the first two policies select every pod in it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress-dns
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    {{- include "brokk.egressDns" . | nindent 4 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: core
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ include "brokk.name" (list . "core") }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- if .Values.ingress.enabled }}
+    {{- include "brokk.requirePeer" (list . "ingressController" "brokk-core's web UI") }}
+    - from:
+        {{- include "brokk.peer" $peers.ingressController | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 8080 }
+    {{- end }}
+    # The tool server.
+    {{- include "brokk.component" (list . "from" "harness" 8081) | nindent 4 }}
+  egress:
+    {{- include "brokk.egressDatabase" . | nindent 4 }}
+    {{- if .Values.login.oidcIssuer }}
+    # The login service, by its public name on the ingress controller.
+    {{- include "brokk.egressTo" (concat (list . "ingressController" "the login service") $ports.ingressController) | nindent 4 }}
+    {{- end }}
+    {{- include "brokk.egressTelemetry" . | nindent 4 }}
+    {{- if .Values.line.enabled }}
+    {{- include "brokk.component" (list . "to" "line" 8080) | nindent 4 }}
+    {{- end }}
+    {{- include "brokk.component" (list . "to" "harness" 4096 8090) | nindent 4 }}
+    {{- range $name := list "caldav" "freshrss" "prometheus" "decision" }}
+    {{- if (index $.Values $name).enabled }}
+    {{- include "brokk.component" (list $ "to" $name 8080) | nindent 4 }}
+    {{- end }}
+    {{- end }}
+    {{- if .Values.push.enabled }}
+    # The browser vendors' push services.
+    - to:
+        {{- include "brokk.publicInternet" . | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 443 }
+    {{- end }}
+---
+# The model server and the tool server, nothing else: not the internet.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: harness
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ include "brokk.name" (list . "harness") }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- include "brokk.component" (list . "from" "core" 4096 8090) | nindent 4 }}
+  egress:
+    {{- include "brokk.egressTo" (list . "model" "brokk-harness" (int $ports.model)) | nindent 4 }}
+    {{- include "brokk.component" (list . "to" "core" 8081) | nindent 4 }}
+{{- if .Values.line.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: line
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ include "brokk.name" (list . "line") }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- include "brokk.component" (list . "from" "core" 8080) | nindent 4 }}
+  egress:
+    {{- include "brokk.egressDatabase" . | nindent 4 }}
+    {{- include "brokk.egressTelemetry" . | nindent 4 }}
+    # LINE.
+    - to:
+        {{- include "brokk.publicInternet" . | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 443 }
+{{- end }}
+{{- if .Values.caldav.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: caldav
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ include "brokk.name" (list . "caldav") }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- include "brokk.component" (list . "from" "core" 8080) | nindent 4 }}
+  egress:
+    {{- include "brokk.egressTo" (list . "caldavServer" "brokk-caldav" (int $ports.caldavServer)) | nindent 4 }}
+    {{- include "brokk.egressTelemetry" . | nindent 4 }}
+{{- end }}
+{{- if .Values.sandbox.enabled }}
+---
+# Any pod of the sandbox namespace may call it; its token is the check.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: home-proxy
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ include "brokk.name" (list . "home-proxy") }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ include "brokk.sandboxNamespace" . }}
+      ports:
+        - { protocol: TCP, port: 3128 }
+  egress:
+    {{- include "brokk.egressDatabase" . | nindent 4 }}
+    {{- include "brokk.egressTo" (list . "ingressController" "brokk-home-proxy" (int $ports.ingressControllerTls)) | nindent 4 }}
+    {{- include "brokk.egressTelemetry" . | nindent 4 }}
+{{- end }}
+{{- if .Values.freshrss.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: freshrss
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ include "brokk.name" (list . "freshrss") }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- include "brokk.component" (list . "from" "core" 8080) | nindent 4 }}
+  egress:
+    {{- include "brokk.egressTo" (list . "freshrssServer" "brokk-freshrss" (int $ports.freshrssServer)) | nindent 4 }}
+    {{- include "brokk.egressDatabase" . | nindent 4 }}
+    {{- include "brokk.egressTelemetry" . | nindent 4 }}
+{{- end }}
+{{- if .Values.prometheus.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prometheus
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ include "brokk.name" (list . "prometheus") }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- include "brokk.component" (list . "from" "core" 8080) | nindent 4 }}
+  egress:
+    {{- include "brokk.egressTo" (list . "prometheusServer" "brokk-prometheus" (int $ports.prometheusServer)) | nindent 4 }}
+    {{- with .Values.networkPolicy.prometheusExtraEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- include "brokk.egressTelemetry" . | nindent 4 }}
+{{- end }}
+{{- if .Values.decision.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: decision
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ include "brokk.name" (list . "decision") }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- include "brokk.component" (list . "from" "core" 8080) | nindent 4 }}
+  egress:
+    {{- include "brokk.egressTo" (list . "decisionProvider" "brokk-decision" (int $ports.decisionProvider)) | nindent 4 }}
+    {{- include "brokk.egressTelemetry" . | nindent 4 }}
+{{- end }}
+{{- if .Values.postgresql.create }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Values.postgresql.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: {{ .Values.postgresql.name }}
+  # Egress is default-deny's: DNS, and the API server below.
+  policyTypes: [Ingress]
+  ingress:
+    {{- include "brokk.component" (list . "from" "core" 5432) | nindent 4 }}
+    {{- if .Values.line.enabled }}
+    {{- include "brokk.component" (list . "from" "line" 5432) | nindent 4 }}
+    {{- end }}
+    {{- if .Values.freshrss.enabled }}
+    {{- include "brokk.component" (list . "from" "freshrss" 5432) | nindent 4 }}
+    {{- end }}
+    {{- if .Values.sandbox.enabled }}
+    {{- include "brokk.component" (list . "from" "home-proxy" 5432) | nindent 4 }}
+    {{- end }}
+    {{- if gt (int .Values.postgresql.instances) 1 }}
+    # Replication between instances.
+    - from:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: {{ .Values.postgresql.name }}
+      ports:
+        - { protocol: TCP, port: 5432 }
+        - { protocol: TCP, port: 8000 }
+    {{- end }}
+    - from:
+        {{- include "brokk.peer" $peers.cnpgOperator | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 8000 }
+        - { protocol: TCP, port: 5432 }
+    {{- if or $peers.databaseMetrics.namespace $peers.databaseMetrics.cidr }}
+    - from:
+        {{- include "brokk.peer" $peers.databaseMetrics | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 9187 }
+    {{- end }}
+{{- if gt (int .Values.postgresql.instances) 1 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Values.postgresql.name }}-replication
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: {{ .Values.postgresql.name }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: {{ .Values.postgresql.name }}
+      ports:
+        - { protocol: TCP, port: 5432 }
+        - { protocol: TCP, port: 8000 }
+{{- end }}
+{{- end }}
+{{- /* Who talks to the Kubernetes API: the database's instance manager, and
+       brokk-core for sandboxes. */}}
+{{- $api := list }}
+{{- if .Values.postgresql.create }}
+{{- $api = append $api (dict "name" .Values.postgresql.name "labels" (dict "cnpg.io/cluster" .Values.postgresql.name)) }}
+{{- end }}
+{{- if .Values.sandbox.enabled }}
+{{- $api = append $api (dict "name" "core" "labels" (dict "app" (include "brokk.name" (list . "core")))) }}
+{{- end }}
+{{- $kubeApi := .Values.networkPolicy.kubeApi }}
+{{- if and $api (not $kubeApi.cilium) (not $kubeApi.cidrs) }}
+{{- fail "networkPolicy.kubeApi needs `cidrs` (the API server's addresses), or `cilium: true` on a Cilium cluster: the database and sandboxes could not reach it otherwise. Or set networkPolicy.enabled=false." }}
+{{- end }}
+{{- range $api }}
+---
+{{- if $kubeApi.cilium }}
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ .name }}-to-kube-apiserver
+  namespace: {{ $.Release.Namespace }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- toYaml .labels | nindent 6 }}
+  egress:
+    - toEntities:
+        - kube-apiserver
+{{- else }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .name }}-to-kube-apiserver
+  namespace: {{ $.Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- toYaml .labels | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        {{- range $kubeApi.cidrs }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      ports:
+        - { protocol: TCP, port: {{ int $kubeApi.port }} }
+{{- end }}
+{{- end }}
+{{- end }}

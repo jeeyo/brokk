@@ -1,0 +1,1 @@
+ALTER TABLE "bot_line_send_chats" ADD COLUMN "allow_plain" boolean DEFAULT false NOT NULL;

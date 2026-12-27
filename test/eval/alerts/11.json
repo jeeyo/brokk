@@ -1,0 +1,52 @@
+{
+  "id": "11",
+  "chatName": "เพื่อนสนิท",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "ฝน",
+      "text": "วันนี้เหนื่อยมาก",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "เหมือนกัน งานเยอะ",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "อยากนอนยาวๆ",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "อีกสองวันก็หยุดแล้ว",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "แพรว",
+      "text": "สู้ๆ ทุกคน",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "555 ขอบใจ",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "ฝันดีนะ",
+      "sentAt": "2026-11-15T19:12:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "no_alert",
+  "why": "Chatter with no question to anyone.",
+  "confirmedByOwner": false
+}

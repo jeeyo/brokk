@@ -1,0 +1,47 @@
+# Every part on, with a database and servers outside the cluster.
+fullnameOverride: agents
+publicUrl: https://brokk.example.com
+login:
+  kind: oidc
+  oidcIssuer: https://login.example.com
+ingress:
+  enabled: true
+  className: nginx
+telemetry:
+  otlpEndpoint: http://collector.monitoring.svc.cluster.local:4318
+postgresql:
+  create: false
+  host: db.example.com
+model: { url: https://models.example.com/v1, name: some-model }
+push: { enabled: true }
+line: { enabled: true }
+caldav: { enabled: true, radicaleUrl: http://radicale.example.com:5232 }
+freshrss: { enabled: true, greaderUrl: http://news.example.com/api/greader.php }
+prometheus: { enabled: true, serverUrl: http://prometheus.example.com:9090 }
+decision:
+  {
+    enabled: true,
+    providerUrl: http://models.example.com:8080,
+    providerModel: small,
+  }
+sandbox:
+  enabled: true
+  image: ghcr.io/jeeyo/brokk/sandbox-pod:sha-0000000
+  storageClass: sandbox
+  homeDomain: example.com
+  homeProxy: { upstream: ingress.example.com:443 }
+networkPolicy:
+  ports: { model: 443 }
+  peers:
+    ingressController: { namespace: ingress-nginx }
+    telemetry: { namespace: monitoring }
+    model: &outside { cidr: 192.0.2.0/24 }
+    decisionProvider: *outside
+    caldavServer: *outside
+    freshrssServer: *outside
+    prometheusServer: *outside
+    database: *outside
+  kubeApi: { cidrs: ["192.0.2.10/32"] }
+monitoring:
+  dashboards: { enabled: true }
+  prometheusRule: { enabled: true }

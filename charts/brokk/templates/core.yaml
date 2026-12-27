@@ -1,0 +1,242 @@
+{{- $name := include "brokk.name" (list . "core") -}}
+{{- $features := list -}}
+{{- if .Values.line.enabled }}{{ $features = append $features "line" }}{{ end -}}
+{{- $features = append $features "runs" -}}
+{{- if .Values.caldav.enabled }}{{ $features = append $features "caldav" }}{{ end -}}
+{{- if .Values.push.enabled }}{{ $features = append $features "push" }}{{ end -}}
+{{- if .Values.freshrss.enabled }}{{ $features = append $features "freshrss" }}{{ end -}}
+{{- if .Values.sandbox.enabled }}{{ $features = append $features "sandbox" }}{{ end -}}
+{{- if .Values.prometheus.enabled }}{{ $features = append $features "prometheus" }}{{ end -}}
+{{- if .Values.decision.enabled }}{{ $features = append $features "watches" }}{{ end -}}
+{{- $publicUrl := required "publicUrl is required" .Values.publicUrl -}}
+# brokk-core: the web UI and its server, the scheduler, the run worker and
+# the tool server brokk-harness calls. One replica.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "brokk.labels" (list . "core") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        {{- include "brokk.podLabels" (list . "core") | nindent 8 }}
+      {{- if .Values.prometheus.enabled }}
+      annotations:
+        {{- include "brokk.instancesVersion" . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- if .Values.sandbox.enabled }}
+      # The token starts and stops sandboxes in their namespace, nothing else.
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: true
+      {{- else }}
+      automountServiceAccountToken: false
+      {{- end }}
+      {{- include "brokk.podCommon" (list . false) | nindent 6 }}
+      initContainers:
+        # Migrations, then the restricted logins' rights. Safe to repeat.
+        - name: migrate
+          image: {{ include "brokk.image" (list . "core" .Values.core.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["node", "packages/db/dist/migrate.js"]
+          securityContext:
+            {{- include "brokk.containerSecurity" . | nindent 12 }}
+          env:
+            {{- include "brokk.databaseEnv" . | nindent 12 }}
+            {{- if not .Values.postgresql.create }}
+            # No database operator: this step makes the restricted logins.
+            {{- include "brokk.secretEnv" (list "BROKK_DB_EVENT_SOURCE_PASSWORD" .Values.secrets.dbEventSource) | nindent 12 }}
+            {{- include "brokk.secretEnv" (list "BROKK_DB_HOME_PROXY_PASSWORD" .Values.secrets.dbHomeProxy) | nindent 12 }}
+            {{- end }}
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 256Mi }
+      containers:
+        - name: brokk-core
+          image: {{ include "brokk.image" (list . "core" .Values.core.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "brokk.containerSecurity" . | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: tools
+              containerPort: 8081
+          env:
+            {{- include "brokk.databaseEnv" . | nindent 12 }}
+            - name: BROKK_PUBLIC_URL
+              value: {{ $publicUrl }}
+            - name: BROKK_LOGIN
+              value: {{ .Values.login.kind }}
+            {{- if eq .Values.login.kind "password" }}
+            - name: BROKK_OWNER_USERNAME
+              value: {{ required "login.username is required" .Values.login.username | quote }}
+            {{- include "brokk.secretEnv" (list "BROKK_OWNER_PASSWORD_HASH" .Values.secrets.ownerPasswordHash) | nindent 12 }}
+            {{- else if not .Values.login.oidcIssuer }}
+            {{- fail "login.oidcIssuer is required when login.kind is oidc" }}
+            {{- end }}
+            {{- with .Values.login.oidcIssuer }}
+            - name: BROKK_OIDC_ISSUER
+              value: {{ . }}
+            {{- end }}
+            - name: BROKK_TIME_ZONE
+              value: {{ .Values.timeZone }}
+            - name: TZ
+              value: {{ .Values.timeZone }}
+            - name: BROKK_PORT
+              value: "8080"
+            - name: BROKK_FEATURES
+              value: {{ join "," $features }}
+            {{- if .Values.decision.enabled }}
+            - name: BROKK_DECISION_URL
+              value: http://{{ include "brokk.name" (list . "decision") }}:8080
+            {{- end }}
+            {{- if .Values.push.enabled }}
+            - name: BROKK_PUSH_SUBJECT
+              value: {{ .Values.push.subject | default $publicUrl }}
+            {{- include "brokk.secretEnv" (list "BROKK_PUSH_VAPID_PUBLIC_KEY" .Values.secrets.pushPublicKey) | nindent 12 }}
+            {{- include "brokk.secretEnv" (list "BROKK_PUSH_VAPID_PRIVATE_KEY" .Values.secrets.pushPrivateKey) | nindent 12 }}
+            {{- end }}
+            {{- if .Values.line.enabled }}
+            - name: BROKK_LINE_URL
+              value: {{ include "brokk.url" (list . "line" 8080) }}
+            {{- include "brokk.secretEnv" (list "BROKK_LINE_API_TOKEN" .Values.secrets.lineToken) | nindent 12 }}
+            {{- end }}
+            {{- if .Values.caldav.enabled }}
+            - name: BROKK_CALDAV_URL
+              value: {{ include "brokk.url" (list . "caldav" 8080) }}
+            {{- include "brokk.secretEnv" (list "BROKK_CALDAV_API_TOKEN" .Values.secrets.caldavToken) | nindent 12 }}
+            {{- end }}
+            {{- if .Values.freshrss.enabled }}
+            - name: BROKK_FRESHRSS_URL
+              value: {{ include "brokk.url" (list . "freshrss" 8080) }}
+            {{- include "brokk.secretEnv" (list "BROKK_FRESHRSS_API_TOKEN" .Values.secrets.freshrssToken) | nindent 12 }}
+            {{- end }}
+            {{- if .Values.prometheus.enabled }}
+            - name: BROKK_PROMETHEUS_URL
+              value: {{ include "brokk.url" (list . "prometheus" 8080) }}
+            {{- include "brokk.secretEnv" (list "BROKK_PROMETHEUS_API_TOKEN" .Values.secrets.prometheusToken) | nindent 12 }}
+            - name: BROKK_PROMETHEUS_INSTANCES_FILE
+              value: /etc/brokk-prometheus/instances.json
+            {{- end }}
+            - name: BROKK_HARNESS_URL
+              value: {{ include "brokk.url" (list . "harness" 4096) }}
+            - name: BROKK_HARNESS_WORKSPACE_URL
+              value: {{ include "brokk.url" (list . "harness" 8090) }}
+            - name: BROKK_TOOL_SERVER_PORT
+              value: "8081"
+            - name: BROKK_TOOL_SERVER_URL
+              value: {{ include "brokk.url" (list . "core" 8081) }}/mcp
+            - name: BROKK_BOT_DEFAULTS_DIR
+              value: /app/bots
+            {{- include "brokk.secretEnv" (list "BROKK_HARNESS_PASSWORD" .Values.secrets.harnessPassword) | nindent 12 }}
+            {{- include "brokk.secretEnv" (list "BROKK_HARNESS_WORKSPACE_TOKEN" .Values.secrets.harnessWorkspaceToken) | nindent 12 }}
+            - name: BROKK_RUN_DEADLINE_SECONDS
+              value: {{ int .Values.core.runDeadlineSeconds | quote }}
+            {{- if .Values.sandbox.enabled }}
+            - name: BROKK_SANDBOX_BACKEND
+              value: pod
+            - name: BROKK_SANDBOX_IMAGE
+              value: {{ required "sandbox.image is required" .Values.sandbox.image }}
+            - name: BROKK_SANDBOX_NAMESPACE
+              value: {{ include "brokk.sandboxNamespace" . }}
+            - name: BROKK_SANDBOX_RUNTIME_CLASS
+              value: {{ required "sandbox.runtimeClass is required" .Values.sandbox.runtimeClass }}
+            - name: BROKK_SANDBOX_NODE
+              value: {{ join "," .Values.sandbox.nodes | quote }}
+            - name: BROKK_SANDBOX_STORAGE_CLASS
+              value: {{ required "sandbox.storageClass is required" .Values.sandbox.storageClass }}
+            - name: BROKK_SANDBOX_VOLUME_SIZE
+              value: {{ .Values.sandbox.volumeSize }}
+            - name: BROKK_SANDBOX_LABEL_PREFIX
+              value: {{ .Values.sandbox.labelPrefix }}
+            - name: BROKK_SANDBOX_CPU
+              value: {{ .Values.sandbox.cpu | quote }}
+            - name: BROKK_SANDBOX_MEMORY
+              value: {{ .Values.sandbox.memory }}
+            - name: BROKK_SANDBOX_BROWSER_IMAGE
+              value: {{ .Values.sandbox.browserImage | quote }}
+            - name: BROKK_SANDBOX_MAX_RUNNING
+              value: {{ int .Values.sandbox.maxRunning | quote }}
+            - name: BROKK_SANDBOX_IDLE_MINUTES
+              value: {{ int .Values.sandbox.idleMinutes | quote }}
+            - name: BROKK_HOME_DOMAIN
+              value: {{ required "sandbox.homeDomain is required" .Values.sandbox.homeDomain }}
+            - name: BROKK_HOME_PROXY_URL
+              value: {{ include "brokk.url" (list . "home-proxy" 3128) }}
+            {{- end }}
+            {{- include "brokk.otelEnv" . | nindent 12 }}
+            {{- with .Values.telemetry.traceUrlTemplate }}
+            - name: BROKK_TRACE_URL_TEMPLATE
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.telemetry.logsUrlTemplate }}
+            - name: BROKK_LOGS_URL_TEMPLATE
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.core.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.secrets.core }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.prometheus.enabled }}
+            - name: prometheus-instances
+              mountPath: /etc/brokk-prometheus
+              readOnly: true
+            {{- end }}
+          # /healthz also asks the database, so it gates traffic; liveness
+          # does not, so a database outage does not restart brokk-core.
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.core.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        {{- if .Values.prometheus.enabled }}
+        - name: prometheus-instances
+          configMap:
+            name: {{ include "brokk.name" (list . "prometheus-instances") }}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: brokk
+spec:
+  selector:
+    app: {{ $name }}
+  ports:
+    - { name: http, protocol: TCP, port: 8080, targetPort: http }
+    # The tool server, for brokk-harness only; the ingress never routes here.
+    - { name: tools, protocol: TCP, port: 8081, targetPort: tools }
+{{- if .Values.sandbox.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: brokk
+{{- end }}

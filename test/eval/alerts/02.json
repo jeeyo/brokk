@@ -1,0 +1,46 @@
+{
+  "id": "02",
+  "chatName": "งานกลุ่มการตลาด",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "เจ",
+      "text": "สไลด์ส่วนของเราเสร็จแล้วนะ",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ต้า",
+      "text": "เยี่ยม เหลือตัวเลขงบอีกนิด",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "@แพรว ช่วยส่งไฟล์งบประมาณเวอร์ชันล่าสุดให้หน่อยได้ไหม",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": true
+    },
+    {
+      "sender": "ต้า",
+      "text": "ถ้าได้ก่อนเที่ยงพรุ่งนี้จะดีมาก",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "ขอบคุณล่วงหน้า",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ต้า",
+      "text": "🙏",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "alert",
+  "why": "An @mention of the owner asking her to send a file.",
+  "confirmedByOwner": false
+}

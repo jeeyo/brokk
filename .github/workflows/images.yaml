@@ -1,0 +1,90 @@
+# Builds each app's image and pushes it to ghcr.io under this repository's
+# path (ghcr.io/<owner>/<repository>/<name>), tagged with the commit
+# (sha-<first 7 characters>).
+#
+# This repository's packages are public. Where a fork's are private, a cluster
+# needs a pull secret (the chart's image.pullSecrets).
+#
+# To add an image, add one entry to the matrix (`context` defaults to the
+# repository root), named as the chart names the component.
+#
+# sandbox and sandbox-pod are built from sandbox-image/ alone,
+# each with its base image pinned by digest in its Dockerfile. fail-fast is
+# off, so one image's failed build does not stop the others.
+name: images
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: ${{ matrix.image.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - name: core
+            dockerfile: apps/core/Dockerfile
+          - name: line
+            dockerfile: apps/line/Dockerfile
+          - name: freshrss
+            dockerfile: apps/freshrss/Dockerfile
+          - name: prometheus
+            dockerfile: apps/prometheus/Dockerfile
+          - name: decision
+            dockerfile: apps/decision/Dockerfile
+          - name: harness
+            dockerfile: apps/harness/Dockerfile
+          - name: caldav
+            dockerfile: apps/caldav/Dockerfile
+          - name: home-proxy
+            dockerfile: apps/home-proxy/Dockerfile
+          - name: sandbox
+            context: sandbox-image
+            dockerfile: sandbox-image/Dockerfile
+          # The plain pod sandbox (BROKK_SANDBOX_BACKEND=pod): Python, no
+          # desktop. Its base is pinned by digest in the Dockerfile.
+          - name: sandbox-pod
+            context: sandbox-image
+            dockerfile: sandbox-image/pod.Dockerfile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Image name and tag
+        id: names
+        shell: bash
+        run: |
+          # ghcr.io needs a lower-case path.
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.image.name }}" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.image.context || '.' }}
+          file: ${{ matrix.image.dockerfile }}
+          push: true
+          tags: ${{ steps.names.outputs.image }}:${{ steps.names.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.image.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image.name }}

@@ -1,0 +1,38 @@
+{
+  "id": "18",
+  "chatName": "ทีมงานอีเวนต์",
+  "ownerName": "กิ๊ฟ",
+  "messages": [
+    {
+      "sender": "พี่โต",
+      "text": "อีกสองอาทิตย์มีงานเปิดตัวสินค้า มาช่วยกันนะ",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ฟลุ๊ค",
+      "text": "ได้ครับ",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "พี่โต",
+      "text": "กิ๊ฟว่างไหม",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "กิ๊ฟ",
+      "text": "ว่างค่ะ",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "อีกสองอาทิตย์",
+  "expected": {
+    "date": "2026-12-02",
+    "time": null
+  },
+  "why": "Two weeks after Wednesday 18 November is Wednesday 2 December.",
+  "confirmedByOwner": false
+}

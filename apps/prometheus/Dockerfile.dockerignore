@@ -1,0 +1,21 @@
+# Build context for apps/prometheus/Dockerfile (BuildKit reads <Dockerfile>.dockerignore).
+# Keep the entries the same as the root .dockerignore and
+# apps/core/Dockerfile.dockerignore.
+**/node_modules
+**/dist
+.pnpm-store
+.git
+.github
+.env
+.env.*
+**/*.tsbuildinfo
+**/coverage
+**/test-results
+**/playwright-report
+phase0
+deploy
+docs
+*.md
+
+# Skills ship in the brokk-core image, SKILL.md included.
+!skills/**/*.md

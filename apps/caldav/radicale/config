@@ -1,0 +1,26 @@
+# brokk's Radicale settings. The one copy: the local stack mounts it through a test copy
+# (test/fakes/radicale/config) and the deployment copies it into the
+# radicale-config ConfigMap; a test in apps/caldav compares them.
+
+[server]
+hosts = 0.0.0.0:5232
+
+[auth]
+type = htpasswd
+htpasswd_filename = /config/users
+htpasswd_encryption = bcrypt
+
+[rights]
+type = from_file
+file = /config/rights
+permit_delete_collection = False
+permit_overwrite_collection = False
+
+[storage]
+filesystem_folder = /data/collections
+
+[web]
+type = none
+
+[logging]
+level = warning

@@ -1,0 +1,46 @@
+{
+  "id": "13",
+  "chatName": "กลุ่มพ่อแม่ ป.3",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "แม่น้องเอ",
+      "text": "ใครว่างวันอาทิตย์บ้างคะ จะชวนเด็กๆ ไปพิพิธภัณฑ์",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "พ่อน้องบี",
+      "text": "ผมว่างครับ",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "แม่น้องซี",
+      "text": "ติดธุระค่ะ",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "แม่น้องเอ",
+      "text": "ใครจะไปด้วยบอกภายในวันศุกร์นะคะ",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "พ่อน้องบี",
+      "text": "รับทราบครับ",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "แม่น้องซี",
+      "text": "ขอบคุณค่ะ",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "no_alert",
+  "why": "A question to the whole group that does not name the owner.",
+  "confirmedByOwner": false
+}

@@ -1,0 +1,136 @@
+[
+  {
+    "name": "weather",
+    "title": "Weather",
+    "description": "Outdoor weather and air quality (Air4Thai stations) now and over the last 15 days, and the weather for the next 48 hours, for Chatuchak, Lumpini Park and Phitsanulok. Read only.",
+    "metricPrefixes": ["outdoor_"],
+    "locationLabel": "location",
+    "locations": {
+      "chatuchak": "Chatuchak, Bangkok",
+      "lumpini": "Lumpini Park, Bangkok",
+      "phitsanulok": "Phitsanulok"
+    },
+    "freshness": {
+      "metric": "outdoor_observation_timestamp_seconds",
+      "upMetric": "outdoor_source_up",
+      "groups": {
+        "weather": {
+          "match": { "kind": "weather", "source": "open-meteo" },
+          "up": { "source": "open-meteo-weather" },
+          "staleAfterSeconds": 2700
+        },
+        "air_quality": {
+          "match": { "kind": "air_quality", "source": "air4thai" },
+          "up": { "source": "air4thai" },
+          "staleAfterSeconds": 7200
+        }
+      }
+    },
+    "signals": {
+      "condition": {
+        "metric": "outdoor_weather_code",
+        "kind": "wmo_code",
+        "unit": "",
+        "help": "Weather condition",
+        "freshnessGroup": "weather"
+      },
+      "temperature": {
+        "metric": "outdoor_temperature_celsius",
+        "unit": "°C",
+        "help": "Air temperature at 2 m",
+        "freshnessGroup": "weather"
+      },
+      "feels_like": {
+        "metric": "outdoor_feels_like_celsius",
+        "unit": "°C",
+        "help": "Apparent temperature",
+        "freshnessGroup": "weather"
+      },
+      "humidity": {
+        "metric": "outdoor_relative_humidity_percent",
+        "unit": "%",
+        "help": "Relative humidity at 2 m",
+        "freshnessGroup": "weather"
+      },
+      "dew_point": {
+        "metric": "outdoor_dew_point_celsius",
+        "unit": "°C",
+        "help": "Dew point at 2 m",
+        "freshnessGroup": "weather"
+      },
+      "rain_rate": {
+        "metric": "outdoor_precipitation_rate_mm_per_hour",
+        "unit": "mm/h",
+        "help": "Rain falling now, over the last 15 minutes",
+        "freshnessGroup": "weather"
+      },
+      "rain_chance": {
+        "metric": "outdoor_precipitation_probability_percent",
+        "unit": "%",
+        "help": "Chance of rain in the current 15 minutes",
+        "freshnessGroup": "weather"
+      },
+      "rain_chance_6h": {
+        "metric": "outdoor_precipitation_probability_max_percent",
+        "match": { "window": "6h" },
+        "unit": "%",
+        "help": "Highest hourly chance of rain over the next 6 hours",
+        "freshnessGroup": "weather"
+      },
+      "uv": {
+        "metric": "outdoor_uv_index",
+        "unit": "",
+        "help": "UV index",
+        "freshnessGroup": "weather"
+      },
+      "wind": {
+        "metric": "outdoor_wind_speed_kmh",
+        "unit": "km/h",
+        "help": "Wind speed at 10 m",
+        "freshnessGroup": "weather"
+      },
+      "gusts": {
+        "metric": "outdoor_wind_gust_kmh",
+        "unit": "km/h",
+        "help": "Wind gusts at 10 m",
+        "freshnessGroup": "weather"
+      },
+      "wind_direction": {
+        "metric": "outdoor_wind_direction_degrees",
+        "unit": "°",
+        "help": "Direction the wind blows from, clockwise from north",
+        "freshnessGroup": "weather"
+      },
+      "aqi_thai": {
+        "metric": "outdoor_aqi",
+        "match": { "index": "tha_pcd", "source": "air4thai" },
+        "unit": "",
+        "help": "Thai PCD air quality index, measured at the nearest station",
+        "freshnessGroup": "air_quality"
+      },
+      "pm25": {
+        "metric": "outdoor_pm25_ugm3",
+        "match": { "source": "air4thai" },
+        "unit": "µg/m³",
+        "help": "PM2.5 measured at the nearest station",
+        "freshnessGroup": "air_quality"
+      }
+    },
+    "forecast": {
+      "url": "http://weather-exporter.monitoring.svc.cluster.local:9100/forecast",
+      "locationParam": "location",
+      "fields": {
+        "temperature": "temperature",
+        "feels_like": "feels_like",
+        "dew_point": "dew_point",
+        "humidity": "humidity",
+        "rain": "rain_chance",
+        "rain_mm": "rain_rate",
+        "uv": "uv",
+        "weather_code": "condition",
+        "wind": "wind",
+        "gusts": "gusts"
+      }
+    }
+  }
+]

@@ -1,0 +1,38 @@
+{
+  "id": "12",
+  "chatName": "ก๊วนเที่ยว",
+  "ownerName": "ใหม่",
+  "messages": [
+    {
+      "sender": "เก่ง",
+      "text": "1 ม.ค. 70 ไปดูพระอาทิตย์ขึ้นที่ภูเขากัน",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "จูน",
+      "text": "เอาด้วย",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "เก่ง",
+      "text": "ใหม่ไปมั้ย",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ใหม่",
+      "text": "ไป ปีใหม่เจอกัน",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "1 ม.ค. 70",
+  "expected": {
+    "date": "2027-01-01",
+    "time": null
+  },
+  "why": "70 is the short Buddhist-era year 2570: 1 January 2027, a Friday.",
+  "confirmedByOwner": false
+}

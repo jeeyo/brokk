@@ -1,0 +1,13 @@
+{{- define "brokk.decision.env" -}}
+- name: BROKK_DECISION_PROVIDER_URL
+  value: {{ required "decision.providerUrl is required" .Values.decision.providerUrl }}
+- name: BROKK_DECISION_PROVIDER_MODEL
+  value: {{ required "decision.providerModel is required" .Values.decision.providerModel | quote }}
+- name: BROKK_PORT
+  value: "8080"
+- name: TZ
+  value: {{ .Values.timeZone }}
+{{- end -}}
+{{- if .Values.decision.enabled }}
+{{ include "brokk.integration" (dict "root" . "name" "decision" "values" .Values.decision "recreate" false "env" (include "brokk.decision.env" .)) }}
+{{- end }}

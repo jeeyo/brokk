@@ -1,0 +1,38 @@
+{
+  "id": "10",
+  "chatName": "ครอบครัว",
+  "ownerName": "น้ำฝน",
+  "messages": [
+    {
+      "sender": "แม่",
+      "text": "5 ธ.ค. กลับบ้านมากินข้าวด้วยกันนะลูก",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "พี่ชาย",
+      "text": "ผมกลับได้",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "แม่",
+      "text": "น้ำฝนล่ะ",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "น้ำฝน",
+      "text": "กลับค่ะแม่",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "5 ธ.ค.",
+  "expected": {
+    "date": "2026-12-05",
+    "time": null
+  },
+  "why": "5 ธ.ค. is Saturday 5 December 2026.",
+  "confirmedByOwner": false
+}

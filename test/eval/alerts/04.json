@@ -1,0 +1,46 @@
+{
+  "id": "04",
+  "chatName": "แก๊งวิ่งเช้า",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "โอ๊ต",
+      "text": "เดือนหน้ามีงานวิ่ง 10 กิโลที่สวนลุม",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "สมัครแล้ว",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "เรายังไม่แน่ใจ",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "โอ๊ต",
+      "text": "แพรวว่างวันเสาร์ที่ 28 ไหม จะได้สมัครทีมเดียวกัน",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "ทีมละสี่คนพอดีเลย",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "โอ๊ต",
+      "text": "ปิดรับสมัครวันศุกร์นี้นะ",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "alert",
+  "why": "A question whether the owner is free on a date.",
+  "confirmedByOwner": false
+}

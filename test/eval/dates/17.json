@@ -1,0 +1,38 @@
+{
+  "id": "17",
+  "chatName": "ชมรมจักรยาน",
+  "ownerName": "เพชร",
+  "messages": [
+    {
+      "sender": "ลุงหมู",
+      "text": "วันศุกร์นี้ตีห้าครึ่งปั่นรอบเกาะกัน",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ตาล",
+      "text": "ได้ครับ",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ลุงหมู",
+      "text": "เพชรตื่นไหวมั้ย",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "เพชร",
+      "text": "ไหวครับ ตีห้าครึ่งเจอกัน",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "วันศุกร์นี้ตีห้าครึ่ง",
+  "expected": {
+    "date": "2026-11-20",
+    "time": "05:30"
+  },
+  "why": "ตีห้าครึ่ง is 05:30; this Friday is 20 November.",
+  "confirmedByOwner": false
+}

@@ -1,0 +1,32 @@
+# brokk's Radicale rights. Patterns are anchored so they mean the same
+# whether Radicale matches the whole name or its start.
+
+[owner-root]
+user: ^owner$
+collection: ^$
+permissions: R
+
+[owner-own]
+user: ^owner$
+collection: ^owner(/.*)?$
+permissions: RrWw
+
+[brokk-root]
+user: ^brokk$
+collection: ^$
+permissions: R
+
+[brokk-collections]
+user: ^brokk$
+collection: ^owner/brokk-(events|tasks)$
+permissions: rw
+
+[brokk-owner-principal]
+user: ^brokk$
+collection: ^owner$
+permissions: R
+
+[brokk-owner-calendars]
+user: ^brokk$
+collection: ^owner/[^/]+$
+permissions: r

@@ -1,0 +1,46 @@
+{
+  "id": "03",
+  "chatName": "บ้านเรา",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "แม่",
+      "text": "วันอาทิตย์จะพายายไปกินข้าวที่ไหนดี",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "นิด",
+      "text": "ร้านเดิมปิดปรับปรุงนะแม่",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "แม่",
+      "text": "แล้วร้านอาหารใต้ที่เขาว่าอร่อยอยู่ตรงไหน",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "นิด",
+      "text": "ถามแพรวดูสิ เขาน่าจะรู้ เคยไปกับเพื่อนที่ทำงาน",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "แม่",
+      "text": "จ้ะ",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "นิด",
+      "text": "ถ้าได้ชื่อร้านแล้วเดี๋ยวโทรจองให้",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "alert",
+  "why": "Someone says to ask the owner because she would know.",
+  "confirmedByOwner": false
+}

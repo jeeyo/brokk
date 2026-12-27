@@ -1,0 +1,71 @@
+// OpenCode 2.3.0 settings for brokk-harness, without agents. start.ts fills
+// in the placeholders (written in, not taken from {env:...}), merges the
+// five files under agents/ into "agents", and writes the result to
+// $BROKK_HARNESS_WORK_DIR/opencode.jsonc. No "$schema" key, so nothing
+// points OpenCode at a schema address.
+{
+  "model": "llama/qwen",
+  "default_agent": "timer",
+  "snapshots": false,
+  // brokk keeps sessions far below the window and writes its own
+  // checkpoints; OpenCode's own shortening must never start.
+  "compaction": { "auto": false },
+  "providers": {
+    "llama": {
+      "name": "Cluster model server",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "<BROKK_MODEL_URL>", "apiKey": "not-used" },
+      "models": {
+        "qwen": {
+          "modelID": "<BROKK_MODEL_NAME>",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "effort": ["medium"] },
+          },
+          // Sent as `reasoning_effort` on every request. Checked against
+          // OpenCode 2.3.0 on 2026-12-19: `capabilities.reasoning` alone
+          // sends nothing. Qwen4 has no medium: the cluster's chat template
+          // runs it as high, one step below xhigh.
+          "settings": { "reasoningEffort": "medium" },
+          "limit": {
+            "context": "<BROKK_MODEL_CONTEXT>",
+            "output": "<BROKK_MODEL_OUTPUT>",
+          },
+        },
+        // The same model at low effort, for the checkpoint agent: a summary
+        // needs little thinking, and thinking was about two thirds of what it wrote.
+        "qwen-low": {
+          "modelID": "<BROKK_MODEL_NAME>",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "effort": ["low"] },
+          },
+          "settings": { "reasoningEffort": "low" },
+          "limit": {
+            "context": "<BROKK_MODEL_CONTEXT>",
+            "output": "<BROKK_MODEL_OUTPUT>",
+          },
+        },
+      },
+    },
+  },
+  "mcp": {
+    "servers": {
+      // The placeholder server: no run has the token "none", so a session
+      // in a directory without its own per-run server gets 401 and no
+      // tools. brokk-core adds a per-run server for each run's directory
+      // with client.experimental.mcp.add.
+      "brokk": {
+        "type": "remote",
+        "url": "<BROKK_TOOL_SERVER_URL>",
+        "oauth": false,
+        "codemode": false,
+        "headers": { "X-Run-Token": "none" },
+      },
+    },
+  },
+}

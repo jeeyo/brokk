@@ -1,0 +1,31 @@
+{
+  "name": "brokk",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "A platform for personal agents that runs on its owner's home Kubernetes cluster.",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint && eslint eslint.config.js && tsc -p scripts/tsconfig.json && eslint scripts dashboards && prettier --check package.json pnpm-workspace.yaml tsconfig.base.json eslint.config.js README.md .github scripts dashboards",
+    "test": "pnpm -r --workspace-concurrency=1 test",
+    "format": "prettier --write .",
+    "dashboards:check": "node scripts/dashboards.ts check && vitest run --config scripts/vitest.config.ts",
+    "dashboards:write": "node scripts/dashboards.ts write"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.6",
+    "eslint": "10.15.0",
+    "eslint-config-prettier": "10.1.8",
+    "globals": "17.14.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.73.0",
+    "vitest": "5.1.0"
+  }
+}

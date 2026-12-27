@@ -1,0 +1,38 @@
+{
+  "id": "09",
+  "chatName": "ทีมฟุตซอล",
+  "ownerName": "เต้",
+  "messages": [
+    {
+      "sender": "เอ็ม",
+      "text": "วันที่ 1 เดือนหน้าเตะบอลกระชับมิตรกับอีกทีม",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ปอนด์",
+      "text": "ได้",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "เอ็ม",
+      "text": "เต้ลงมั้ย",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "เต้",
+      "text": "ลงครับ วันที่ 1",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "วันที่ 1 เดือนหน้า",
+  "expected": {
+    "date": "2026-12-01",
+    "time": null
+  },
+  "why": "The first of next month is Tuesday 1 December.",
+  "confirmedByOwner": false
+}

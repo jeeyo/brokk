@@ -1,0 +1,38 @@
+{
+  "id": "14",
+  "chatName": "เพื่อนต่างจังหวัด",
+  "ownerName": "แบม",
+  "messages": [
+    {
+      "sender": "โจ้",
+      "text": "สงกรานต์ปีหน้ามาเล่นน้ำที่เชียงใหม่กัน",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ฝ้าย",
+      "text": "ไปๆ",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "โจ้",
+      "text": "แบมมาด้วยนะ",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "แบม",
+      "text": "ไปแน่นอน",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "สงกรานต์ปีหน้า",
+  "expected": {
+    "date": "2027-04-13",
+    "time": null
+  },
+  "why": "Songkran is 13 April; next year's is Tuesday 13 April 2027.",
+  "confirmedByOwner": false
+}

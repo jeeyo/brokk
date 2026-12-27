@@ -1,0 +1,38 @@
+{
+  "id": "13",
+  "chatName": "พี่น้อง",
+  "ownerName": "อาร์ม",
+  "messages": [
+    {
+      "sender": "พี่สาว",
+      "text": "วันแม่ปีหน้าพาแม่ไปเที่ยวทะเลกัน",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "น้องเล็ก",
+      "text": "ดีเลย",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "พี่สาว",
+      "text": "อาร์มลางานได้มั้ย",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "อาร์ม",
+      "text": "ได้ วันแม่ปีหน้าไปกัน",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "วันแม่ปีหน้า",
+  "expected": {
+    "date": "2027-08-12",
+    "time": null
+  },
+  "why": "Mother's Day is 12 August; next year's is Thursday 12 August 2027.",
+  "confirmedByOwner": false
+}

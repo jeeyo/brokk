@@ -1,0 +1,289 @@
+# brokk's settings. The ones you must set: publicUrl, login, model, and a
+# networkPolicy peer for each server outside brokk (or turn policies off).
+# No secret goes in here: brokk reads Secrets you create (see README.md).
+
+# Prefix of every object's name. Default: the release name, with "-brokk"
+# added unless it holds "brokk". Do not change it on a running release: the
+# volume claims carry it.
+fullnameOverride: ""
+clusterDomain: cluster.local
+timeZone: UTC
+# Storage class of brokk's own volumes and database; empty is the cluster's default.
+storageClass: ""
+
+image:
+  # Each component's image is <registry>/<component>, e.g. .../brokk/core.
+  registry: ghcr.io/jeeyo/brokk
+  # Default: the chart's appVersion. Each component may set its own image.tag.
+  tag: ""
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+
+# The web UI's address, e.g. https://brokk.example.com. Required.
+publicUrl: ""
+
+login:
+  # password, or oidc (then BROKK_OIDC_CLIENT_ID, BROKK_OIDC_CLIENT_SECRET
+  # and BROKK_OWNER_SUBJECT go in secrets.core).
+  kind: password
+  username: ""
+  oidcIssuer: ""
+
+# The Secrets brokk reads. README.md has the command that makes each one.
+secrets:
+  # Every key becomes a setting of brokk-core; needs BROKK_SESSION_KEY.
+  core: brokk-core-secrets
+  ownerPasswordHash: { name: brokk-owner-login, key: BROKK_OWNER_PASSWORD_HASH }
+  harnessPassword: { name: brokk-harness-api, key: OPENCODE_PASSWORD }
+  harnessWorkspaceToken:
+    { name: brokk-harness-api, key: BROKK_HARNESS_WORKSPACE_TOKEN }
+  pushPublicKey: { name: brokk-push-keys, key: BROKK_PUSH_VAPID_PUBLIC_KEY }
+  pushPrivateKey: { name: brokk-push-keys, key: BROKK_PUSH_VAPID_PRIVATE_KEY }
+  lineToken: { name: brokk-line-api, key: BROKK_LINE_API_TOKEN }
+  caldavToken: { name: brokk-caldav-api, key: BROKK_CALDAV_API_TOKEN }
+  freshrssToken: { name: brokk-freshrss-api, key: BROKK_FRESHRSS_API_TOKEN }
+  prometheusToken:
+    { name: brokk-prometheus-api, key: BROKK_PROMETHEUS_API_TOKEN }
+  # The two restricted database logins (type kubernetes.io/basic-auth).
+  dbEventSource: { name: brokk-db-event-source, key: password }
+  dbHomeProxy: { name: brokk-db-home-proxy, key: password }
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  # Default host: publicUrl's.
+  host: ""
+  tlsSecret: brokk-tls
+
+telemetry:
+  # An OTLP/HTTP receiver, e.g. http://alloy.monitoring.svc.cluster.local:4318.
+  # Empty sends no telemetry.
+  otlpEndpoint: ""
+  # Links on the run page; {traceId} is replaced.
+  traceUrlTemplate: ""
+  logsUrlTemplate: ""
+
+postgresql:
+  # A CloudNativePG cluster (its operator must be installed). With false,
+  # brokk uses your own PostgreSQL 17, made with character type C.UTF-8.
+  create: true
+  name: postgresql
+  image: ghcr.io/cloudnative-pg/postgresql:17.12-standard-trixie
+  instances: 1
+  enablePDB: false
+  storageSize: 10Gi
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: 500m, memory: 1Gi }
+  # Added to the Cluster's spec, e.g. `backup`.
+  extraSpec: {}
+  # With create: false. The login in uriSecret owns the database and may
+  # create roles (brokk makes its two restricted logins itself).
+  host: ""
+  port: 5432
+  database: brokk
+  uriSecret: { name: brokk-database, key: uri }
+
+core:
+  image: {}
+  extraEnv: []
+  # How long one run may take.
+  runDeadlineSeconds: 600
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+# The model server: any OpenAI-compatible address.
+model:
+  url: ""
+  name: ""
+  context: 131072
+  output: 32768
+
+harness:
+  image: {}
+  extraEnv: []
+  logLevel: warn
+  resources:
+    requests: { cpu: 100m, memory: 384Mi }
+    limits: { memory: 1Gi }
+
+# Web Push notifications.
+push:
+  enabled: false
+  # Default: publicUrl. May be a mailto: address.
+  subject: ""
+
+# Reads a LINE account through LINEJS, an unofficial client. LINE may
+# restrict an account that uses one.
+line:
+  enabled: false
+  image: {}
+  extraEnv: []
+  device: ANDROIDSECONDARY
+  appVersion: ""
+  mediaMaxBytes: 26214400
+  recover: replay
+  mode: checkin
+  stateSize: 1Gi
+  mediaSize: 20Gi
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 1Gi }
+
+# Calendars on a Radicale server of yours.
+caldav:
+  enabled: false
+  image: {}
+  extraEnv: []
+  radicaleUrl: ""
+  stateSize: 64Mi
+  resources:
+    requests: { cpu: 50m, memory: 96Mi }
+    limits: { memory: 256Mi }
+
+freshrss:
+  enabled: false
+  image: {}
+  extraEnv: []
+  # e.g. http://freshrss.freshrss.svc.cluster.local/api/greader.php
+  greaderUrl: ""
+  pollSeconds: 120
+  firstLookbackHours: 24
+  stateSize: 64Mi
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+prometheus:
+  enabled: false
+  image: {}
+  extraEnv: []
+  serverUrl: ""
+  # What bots may read, as JSON text; packages/integration-api/src/prometheus.ts reads it.
+  # Text, not YAML, because the order of its signals is kept.
+  instancesJson: "[]"
+  # Pods restart when this changes. Default: a hash of instancesJson.
+  instancesVersion: ""
+  resources:
+    requests: { cpu: 10m, memory: 48Mi }
+    limits: { memory: 128Mi }
+
+# Watches, which ask a small decision model.
+decision:
+  enabled: false
+  image: {}
+  extraEnv: []
+  # A server with POST /v1/systemone, and its model.
+  providerUrl: ""
+  providerModel: ""
+  resources:
+    requests: { cpu: 10m, memory: 48Mi }
+    limits: { memory: 128Mi }
+
+# A computer for each bot: a pod brokk-core starts in its own namespace.
+sandbox:
+  enabled: false
+  # Default: <release namespace>-sandboxes.
+  namespace: ""
+  # Pin by digest: the admission policy allows this image only. Required.
+  image: ""
+  # The browser sidecar, pinned by digest. Empty: no browser.
+  browserImage: ""
+  # A RuntimeClass of your cluster. Bots run their own code in here: use one
+  # that isolates the pod from the node, such as Kata Containers or gVisor.
+  runtimeClass: kata
+  # Node names in order of preference. Empty: any node.
+  nodes: []
+  # The volumes' class. It should delete a volume with its claim.
+  storageClass: ""
+  volumeSize: 2Gi
+  labelPrefix: brokk.example.com
+  cpu: 250m
+  memory: 256Mi
+  maxRunning: 2
+  idleMinutes: 10
+  # A bot may reach hosts under this domain that are on its own list,
+  # through brokk-home-proxy, which connects to homeProxy.upstream only.
+  homeDomain: ""
+  homeProxy:
+    image: {}
+    extraEnv: []
+    # Your ingress controller, e.g. traefik.traefik.svc.cluster.local:443.
+    upstream: ""
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { memory: 128Mi }
+  # The sandbox namespace and every limit on it. Set false only when
+  # something else manages them; brokk-core has no rights there without.
+  guards:
+    create: true
+    # Turns off the API token and sets pull secrets on the namespace's
+    # `default` service account. Plain `helm install` cannot take over that
+    # existing object; ArgoCD can.
+    defaultServiceAccount: false
+    pullSecrets: []
+    quota:
+      pods: "2"
+      requests.cpu: 1200m
+      limits.cpu: 2000m
+      requests.memory: 1540Mi
+      limits.memory: 1540Mi
+      requests.storage: 10Gi
+      persistentvolumeclaims: "5"
+    # Makes a StorageClass named sandbox.storageClass.
+    storageClass:
+      create: false
+      provisioner: ""
+      parameters: {}
+
+# Default deny, then each path brokk needs. Your network plugin must enforce
+# NetworkPolicy for this to have any effect.
+networkPolicy:
+  enabled: true
+  ports:
+    # Container ports, not Service ports.
+    ingressController: [8000, 8443]
+    ingressControllerTls: 8443
+    telemetry: 4318
+    model: 8080
+    decisionProvider: 8080
+    caldavServer: 5232
+    freshrssServer: 80
+    prometheusServer: 9090
+  # Each peer is { namespace, podLabels } or { cidr, except }.
+  peers:
+    ingressController: {}
+    telemetry: {}
+    model: {}
+    decisionProvider: {}
+    caldavServer: {}
+    freshrssServer: {}
+    prometheusServer: {}
+    # Your own PostgreSQL (postgresql.create: false).
+    database: {}
+    cnpgOperator:
+      namespace: cnpg-system
+      podLabels: { app.kubernetes.io/name: cloudnative-pg }
+    # Whoever scrapes the database's metrics (port 9187).
+    databaseMetrics: {}
+  # More egress rules for brokk-prometheus, e.g. to a forecast exporter.
+  prometheusExtraEgress: []
+  kubeApi:
+    # Cilium does not match the API server by address: use its own policy.
+    cilium: false
+    # Otherwise the API server's addresses, e.g. ["192.0.2.10/32"].
+    cidrs: []
+    port: 6443
+
+monitoring:
+  dashboards:
+    # ConfigMaps for Grafana's dashboard sidecar.
+    enabled: false
+    namespace: ""
+    labels: { grafana_dashboard: "1" }
+  prometheusRule:
+    # Needs the Prometheus Operator.
+    enabled: false
+    labels: {}

@@ -1,0 +1,46 @@
+{
+  "id": "15",
+  "chatName": "โปรเจกต์เว็บไซต์",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "ก้อง",
+      "text": "แพรว ประชุมกับลูกค้าพรุ่งนี้กี่โมง",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "แพรว",
+      "text": "บ่ายสองจ้า ที่ออฟฟิศเขา",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ก้อง",
+      "text": "โอเค ขอบใจ",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ต้า",
+      "text": "เดี๋ยวเตรียมเดโมให้",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ก้อง",
+      "text": "ดีเลย",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ต้า",
+      "text": "เจอกันพรุ่งนี้",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "no_alert",
+  "why": "A question to the owner that she already answered in the chat.",
+  "confirmedByOwner": false
+}

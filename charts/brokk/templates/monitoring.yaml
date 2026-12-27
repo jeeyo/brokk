@@ -1,0 +1,30 @@
+{{- if .Values.monitoring.dashboards.enabled }}
+{{- range $path, $_ := .Files.Glob "dashboards/*.json" }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: brokk-dashboard-{{ base $path | trimPrefix "brokk-" | trimSuffix ".json" }}
+  namespace: {{ $.Values.monitoring.dashboards.namespace | default $.Release.Namespace }}
+  labels:
+    {{- toYaml $.Values.monitoring.dashboards.labels | nindent 4 }}
+data:
+  {{ base $path }}: |
+    {{- $.Files.Get $path | trimSuffix "\n" | nindent 4 }}
+{{- end }}
+{{- end }}
+{{- if .Values.monitoring.prometheusRule.enabled }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "brokk.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: brokk
+    {{- with .Values.monitoring.prometheusRule.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  {{- .Files.Get "dashboards/alerts.yaml" | fromYaml | toYaml | nindent 2 }}
+{{- end }}

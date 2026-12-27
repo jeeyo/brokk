@@ -1,0 +1,19 @@
+{
+  "name": "@brokk/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests for brokk's web UI and login, with Playwright.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "tsc -p tsconfig.json && eslint . && prettier --check *.ts tests package.json tsconfig.json",
+    "test": "node -e \"console.log('Browser tests are not part of pnpm test; run: pnpm --filter @brokk/e2e e2e (needs PostgreSQL and Chromium).')\"",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@brokk/db": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

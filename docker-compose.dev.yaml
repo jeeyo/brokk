@@ -1,0 +1,410 @@
+# Local stack for development and browser tests: PostgreSQL 17, the
+# start-up step (migrations and restricted accounts), brokk-core, the login
+# fake, brokk-harness against the model fake (Phase 3), and the LINE fake
+# (Phase 2), which stands in for brokk-line: it serves
+# brokk-line's routes with the same token check and writes events and
+# heartbeats with the event-source account. Its control routes (no token) are
+# on http://localhost:8091/fake/..., for example:
+#
+#   curl -X POST localhost:8091/fake/login/scan      # after "Log in to LINE"
+#   curl -X POST localhost:8091/fake/login/confirm   # logged in; heartbeats on
+#   curl -X POST localhost:8091/fake/heartbeats -d '{"on":false}'
+#
+# The model fake (test/fakes/model-fake.ts) stands in for the cluster's model
+# server; brokk-harness runs the real OpenCode 2.3.0 against it. It starts
+# with an empty script; set one, and read what it was asked, on
+# http://localhost:9091 (no token):
+#
+#   curl -X POST localhost:9091/script -d '{"replies":[{"content":"Hello"}]}'
+#   curl localhost:9091/state
+#
+# Needs Docker's BuildKit (docker buildx): apps/core/Dockerfile uses RUN --mount
+# and its own ignore file, apps/core/Dockerfile.dockerignore. Docker Desktop and
+# current Docker Engine build with BuildKit by default; the old builder
+# fails at RUN --mount.
+#
+#   docker compose -f docker-compose.dev.yaml up --build
+#   open http://localhost:8080   (Chromium or Firefox; the session cookie is
+#                                 Secure, which these accept on localhost)
+#
+# Every password and key below is a test value for this local stack only.
+#
+# Phase 5: Radicale 3.9.1 (the calendar server) on http://localhost:5232,
+# with test accounts owner / owner-dev-password, brokk / brokk-dev-password
+# and c5test / c5-local-only-password (test/fakes/radicale/); the slow proxy
+# in front of it on http://localhost:5233 (control routes under /__proxy/,
+# no token); and brokk-caldav on http://localhost:8092, which talks to
+# Radicale through the proxy. Tests against them:
+#
+#   BROKK_TEST_RADICALE_URL=http://127.0.0.1:5232 \
+#   BROKK_TEST_SLOW_PROXY_URL=http://127.0.0.1:5233 pnpm --filter @brokk/caldav test
+#
+# Phase 7: the sandbox fake (test/fakes/sandbox-fake.ts) stands in for
+# OpenSandbox and for the Kubernetes API's volume-claim calls, at brokk's own
+# backend interface, on http://localhost:9094 (9093 is the push fake's).
+# Control routes, no token:
+#
+#   curl -X POST localhost:9094/fake/delay -d '{"startDelayMs":3000}'
+#   curl localhost:9094/fake/state
+#
+# brokk-home-proxy runs against the database's brokk_home_proxy account
+# with the sandbox fake as its upstream, on http://localhost:3128; locally it
+# is used for the refusal path only (a CONNECT without a valid token gets
+# 407). `sandbox` is on here with BROKK_SANDBOX_BACKEND=fake; the home
+# domain is example.test.
+#
+# The login fake shares brokk-core's network (network_mode: service), so
+# http://localhost:9090 is the same address for the browser and for
+# brokk-core, and the issuer matches on both sides. Its port is therefore
+# published on brokk-core.
+
+name: brokk-dev
+
+# Test values shared by brokk-core and brokk-harness.
+x-harness-secrets:
+  harness-password: &harness-password brokk-dev-harness-password
+  workspace-token: &workspace-token 5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a
+
+# Test value shared by brokk-core and brokk-caldav (Phase 5).
+x-caldav-secrets:
+  caldav-token: &caldav-token ca1dca1dca1dca1dca1dca1dca1dca1dca1dca1dca1dca1dca1dca1dca1dca1d
+
+x-db-env: &db-env
+  BROKK_DATABASE_URL: postgres://brokk:brokk-dev-password@postgres:5432/brokk
+  BROKK_DB_EVENT_SOURCE_PASSWORD: d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0
+  BROKK_DB_HOME_PROXY_PASSWORD: d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1
+
+services:
+  postgres:
+    # Debian (glibc) image, like the cluster's CloudNativePG image.
+    image: postgres:17.12
+    environment:
+      POSTGRES_USER: brokk
+      POSTGRES_PASSWORD: brokk-dev-password
+      POSTGRES_DB: brokk
+      # Character type C.UTF-8, as on the cluster, so pg_trgm makes trigrams
+      # from Thai (Phase 0 check C7). Applies only when the volume is new:
+      # after changing it, `docker compose -f docker-compose.dev.yaml down -v`.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --lc-collate=C --lc-ctype=C.UTF-8"
+    ports:
+      # Loopback only. Set BROKK_DEV_PG_PORT when 5432 is taken on this machine.
+      - "127.0.0.1:${BROKK_DEV_PG_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U brokk -d brokk"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - brokk-dev-pg:/var/lib/postgresql/data
+
+  # The start-up step: on the cluster this is an init container in
+  # brokk-core's pod.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/core/Dockerfile
+    image: brokk-core:dev
+    command: ["node", "packages/db/dist/migrate.js"]
+    environment:
+      <<: *db-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  brokk-core:
+    image: brokk-core:dev
+    environment:
+      <<: *db-env
+      BROKK_PUBLIC_URL: http://localhost:8080
+      BROKK_SESSION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      BROKK_OIDC_ISSUER: http://localhost:9090
+      BROKK_OIDC_CLIENT_ID: brokk-dev
+      BROKK_OIDC_CLIENT_SECRET: brokk-dev-secret
+      # The login fake's `owner` account (test/fakes/oidc-fake.ts).
+      BROKK_OWNER_SUBJECT: fake-owner-subject
+      BROKK_TIME_ZONE: Asia/Bangkok
+      BROKK_PORT: "8080"
+      BROKK_FEATURES: line,runs,caldav,push,sandbox
+      BROKK_LINE_URL: http://line-fake:8091
+      BROKK_LINE_API_TOKEN: &line-token 1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c
+      # The seed's digester trigger and the e2e suite's LINE triggers need
+      # this on; the line fake stands in for an always-connected brokk-line.
+      BROKK_LINE_TRIGGERS: "on"
+      # Phase 3: the run worker drives brokk-harness; brokk-harness calls the
+      # tool server on 8081 (not published: only brokk-harness reaches it).
+      BROKK_HARNESS_URL: http://brokk-harness:4096
+      BROKK_HARNESS_PASSWORD: *harness-password
+      BROKK_HARNESS_WORKSPACE_URL: http://brokk-harness:8090
+      BROKK_HARNESS_WORKSPACE_TOKEN: *workspace-token
+      BROKK_TOOL_SERVER_PORT: "8081"
+      BROKK_TOOL_SERVER_URL: http://brokk-core:8081/mcp
+      # Phase 5: the calendar integration.
+      BROKK_CALDAV_URL: http://brokk-caldav:8080
+      BROKK_CALDAV_API_TOKEN: *caldav-token
+      # Retries in seconds, not 10, so a failing proposal settles quickly.
+      BROKK_PROPOSAL_RETRY_SECONDS: "1"
+      # Phase 6: Web Push with a fixed development key pair (not a real key;
+      # never used outside this stack). Every push goes to the push fake.
+      BROKK_PUSH_VAPID_PUBLIC_KEY: BCvShZeaz7CS33V8p04sidpyGixW6T6P38V8nV--nM2OSAof9HFe-wvIhYkDn63GiimAW7tpc6j_3yKT-Cseq8M
+      BROKK_PUSH_VAPID_PRIVATE_KEY: UlJGxYympd0YHe2Hy53GhWs1irt_WTjhXXkLOGZP5FI
+      BROKK_PUSH_SUBJECT: https://brokk.example.test
+      BROKK_PUSH_TEST_TRANSPORT_URL: http://push-fake:9093
+      # Phase 7: sandboxes through the sandbox fake, which also answers the
+      # volume-claim calls (no Kubernetes token is read with a claims URL).
+      BROKK_SANDBOX_BACKEND: fake
+      BROKK_SANDBOX_FAKE_URL: http://sandbox-fake:9094
+      BROKK_SANDBOX_CLAIMS_URL: http://sandbox-fake:9094
+      BROKK_SANDBOX_IMAGE: brokk-sandbox:dev
+      BROKK_HOME_DOMAIN: example.test
+      BROKK_HOME_PROXY_URL: http://brokk-home-proxy:3128
+      # Phase 8: the run page's trace link, and the test clock control
+      # (POST /api/test/clock) the journey tests use. Local stack only.
+      BROKK_TRACE_URL_TEMPLATE: https://grafana.example.test/trace/{traceId}
+      BROKK_TEST_CLOCK: "on"
+      # Unset: telemetry is not sent; log lines go to stdout.
+      # OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+    ports:
+      # Loopback only: the login fake signs anyone in as the owner.
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      brokk-harness:
+        condition: service_healthy
+      brokk-caldav:
+        condition: service_started
+      sandbox-fake:
+        condition: service_started
+
+  oidc-fake:
+    image: node:26.13.1-alpine
+    working_dir: /fakes
+    command: ["node", "oidc-fake.ts"]
+    environment:
+      OIDC_FAKE_PORT: "9090"
+      OIDC_FAKE_ISSUER: http://localhost:9090
+      OIDC_FAKE_CLIENT_ID: brokk-dev
+      OIDC_FAKE_CLIENT_SECRET: brokk-dev-secret
+    volumes:
+      - ./test/fakes:/fakes:ro
+    network_mode: "service:brokk-core"
+    depends_on:
+      - brokk-core
+
+  # Phase 6: stands in for the browser vendors' push services. brokk-core
+  # delivers every push here (BROKK_PUSH_TEST_TRANSPORT_URL). Log at
+  # http://127.0.0.1:9093/fake/log.
+  push-fake:
+    image: node:26.13.1-alpine
+    working_dir: /fakes
+    command: ["node", "push-fake.ts"]
+    environment:
+      PUSH_FAKE_PORT: "9093"
+      PUSH_FAKE_HOST: 0.0.0.0
+    volumes:
+      - ./test/fakes:/fakes:ro
+    ports:
+      - "127.0.0.1:9093:9093"
+
+  # Stands in for brokk-line. Built from the workspace, because it imports
+  # @brokk/db and @brokk/integration-api; runs the fake's .ts file directly.
+  line-fake:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM node:26.13.1-alpine
+        RUN npm install --global pnpm@10.34.9
+        WORKDIR /src
+        COPY . .
+        RUN pnpm install --frozen-lockfile --filter "@brokk/fakes..."
+        RUN pnpm --filter "@brokk/fakes^..." run build
+        WORKDIR /src/test/fakes
+        USER node
+        CMD ["node", "line-fake.ts"]
+    image: brokk-line-fake:dev
+    environment:
+      LINE_FAKE_TOKEN: *line-token
+      LINE_FAKE_PORT: "8091"
+      LINE_FAKE_MEDIA_DIR: /tmp/line-media
+      BROKK_DATABASE_URL: postgres://brokk:brokk-dev-password@postgres:5432/brokk
+      BROKK_DB_EVENT_SOURCE_PASSWORD: d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0
+    ports:
+      # Loopback only: the control routes need no token.
+      - "127.0.0.1:8091:8091"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Phase 7: stands in for OpenSandbox and the volume-claim calls. It
+  # imports ws, so it runs from the LINE fake's image (the workspace's
+  # @brokk/fakes installed), not from the mounted folder.
+  sandbox-fake:
+    image: brokk-line-fake:dev
+    # Built by the line-fake service (same image); never pulled.
+    pull_policy: never
+    command: ["node", "sandbox-fake.ts"]
+    environment:
+      SANDBOX_FAKE_PORT: "9094"
+      SANDBOX_FAKE_HOST: 0.0.0.0
+    ports:
+      # Loopback only: the control routes need no token.
+      - "127.0.0.1:9094:9094"
+    depends_on:
+      line-fake:
+        condition: service_started
+
+  # Phase 7: the home proxy, as on the cluster: read-only root, user 1000,
+  # /tmp only. Its upstream is the sandbox fake's port, which speaks no TLS;
+  # the accepted path is covered by apps/home-proxy's own tests.
+  brokk-home-proxy:
+    build:
+      context: .
+      dockerfile: apps/home-proxy/Dockerfile
+    image: brokk-home-proxy:dev
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    environment:
+      BROKK_HOME_PROXY_DATABASE_URL: postgres://brokk_home_proxy:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1@postgres:5432/brokk
+      BROKK_HOME_PROXY_UPSTREAM: sandbox-fake:9094
+      BROKK_HOME_PROXY_PORT: "3128"
+    ports:
+      - "127.0.0.1:3128:3128"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      sandbox-fake:
+        condition: service_started
+
+  # Stands in for the cluster's model server (OpenAI-compatible). Imports
+  # only Node's own modules and serve.ts, so it runs from the mounted folder.
+  model-fake:
+    image: node:26.13.1-alpine
+    working_dir: /fakes
+    command: ["node", "model-fake.ts"]
+    environment:
+      MODEL_FAKE_PORT: "9091"
+      MODEL_FAKE_HOST: 0.0.0.0
+    volumes:
+      - ./test/fakes:/fakes:ro
+    ports:
+      # Loopback only: the script and request routes need no token.
+      - "127.0.0.1:9091:9091"
+
+  # OpenCode 2.3.0 and the workspace endpoint (apps/harness). As on the
+  # cluster: read-only root, user 1000, writable /work and /tmp only, no
+  # OTLP. On this local network it can reach more than the cluster's
+  # network policy allows; the policy is checked by hand on the cluster.
+  brokk-harness:
+    build:
+      context: .
+      dockerfile: apps/harness/Dockerfile
+    image: brokk-harness:dev
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /work:size=2g,mode=0700,uid=1000,gid=1000
+      - /tmp:size=256m,mode=1777
+    environment:
+      BROKK_MODEL_URL: http://model-fake:9091/v1
+      BROKK_MODEL_NAME: fake-model
+      BROKK_TOOL_SERVER_URL: http://brokk-core:8081/mcp
+      OPENCODE_PASSWORD: *harness-password
+      BROKK_HARNESS_WORKSPACE_TOKEN: *workspace-token
+      OPENCODE_LOG_LEVEL: warn
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8090/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      - model-fake
+
+  # Phase 5: the calendar server, with the real rights file (after a c5test
+  # section) and a test copy of the config with plain-text test passwords.
+  radicale:
+    # Radicale 3.9.1 packaged by tomsquest (Radicale publishes no image of
+    # its own), as check C5 and the cluster use.
+    image: tomsquest/docker-radicale:3.9.1.1
+    volumes:
+      - ./test/fakes/radicale/config:/config/config:ro
+      - ./test/fakes/radicale/rights-local:/config/rights:ro
+      - ./test/fakes/radicale/users:/config/users:ro
+      - brokk-dev-radicale:/data
+    ports:
+      # Loopback only: the accounts' passwords are test values.
+      - "127.0.0.1:5232:5232"
+    healthcheck:
+      # The owner account's first request also makes the owner's principal
+      # (/owner/), which brokk's account may not create.
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS -o /dev/null -u owner:owner-dev-password -X PROPFIND -H 'Depth: 0' http://127.0.0.1:5232/owner/ || exit 1",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Forwards to Radicale and delays or drops requests by rule
+  # (test/fakes/slow-proxy.ts). Imports only Node's own modules.
+  slow-proxy:
+    image: node:26.13.1-alpine
+    working_dir: /fakes
+    command: ["node", "slow-proxy.ts"]
+    environment:
+      SLOW_PROXY_UPSTREAM: http://radicale:5232
+      SLOW_PROXY_PORT: "5233"
+    volumes:
+      - ./test/fakes:/fakes:ro
+    ports:
+      # Loopback only: the control routes need no token.
+      - "127.0.0.1:5233:5233"
+    depends_on:
+      radicale:
+        condition: service_healthy
+
+  # brokk-caldav, as on the cluster: read-only root, user 1000, /tmp only.
+  # Short timeouts so the slow-proxy tests stay short.
+  brokk-caldav:
+    build:
+      context: .
+      dockerfile: apps/caldav/Dockerfile
+    image: brokk-caldav:dev
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      # The web sign-in; lost when the container stops. The e2e global setup
+      # signs in as brokk (brokk-dev-password); by hand, use the Integrations page.
+      - /state:size=1m,mode=0700,uid=1000,gid=1000
+    environment:
+      BROKK_CALDAV_API_TOKEN: *caldav-token
+      BROKK_RADICALE_URL: http://slow-proxy:5233
+      BROKK_RADICALE_TIMEOUT_MS: "1000"
+      BROKK_CALDAV_HEALTH_SECONDS: "5"
+      BROKK_TIME_ZONE: Asia/Bangkok
+    ports:
+      - "127.0.0.1:8092:8080"
+    depends_on:
+      slow-proxy:
+        condition: service_started
+
+volumes:
+  brokk-dev-pg:
+  brokk-dev-radicale:

@@ -1,0 +1,29 @@
+{
+  "name": "@brokk/harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "brokk-harness: runs OpenCode as a server with brokk's agents, checks their rules at start, and serves the session-directory endpoint.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "agents",
+    "opencode.jsonc",
+    "origin-tools.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "tsc -p tsconfig.json --noEmit && eslint . && prettier --check src test agents opencode.jsonc origin-tools.json",
+    "test": "vitest run",
+    "start": "node dist/start.js"
+  },
+  "dependencies": {
+    "@brokk/telemetry": "workspace:*",
+    "@opencode/client": "2.3.0"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "brokk-sandbox-helper",
+  "private": true,
+  "type": "module",
+  "description": "Runs inside brokk's sandbox image: the browser and shell helper (brokk-sandbox.mjs) and the split proxy (split-proxy.mjs). Outside the pnpm workspace; installed with npm ci in sandbox-image/Dockerfile.",
+  "engines": {
+    "node": ">=26.13.1"
+  },
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

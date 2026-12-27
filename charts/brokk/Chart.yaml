@@ -1,0 +1,9 @@
+apiVersion: v2
+name: brokk
+description: A platform for personal agents ("bots") that runs on its owner's Kubernetes cluster.
+type: application
+version: 0.1.0
+# The image tag every component uses unless its own `image.tag` is set.
+appVersion: sha-9f10c9b
+kubeVersion: ">=1.30.0-0"
+home: https://github.com/jeeyo/brokk

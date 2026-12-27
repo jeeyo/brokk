@@ -1,0 +1,55 @@
+{{- if .Values.postgresql.create }}
+# brokk's database. CloudNativePG owns the two restricted logins and their
+# passwords; brokk-core's start-up step grants them their rights.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ .Values.postgresql.name }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    {{- include "brokk.keep" . | nindent 4 }}
+spec:
+  instances: {{ .Values.postgresql.instances }}
+  imageName: {{ .Values.postgresql.image }}
+  enablePDB: {{ .Values.postgresql.enablePDB }}
+  bootstrap:
+    # Used only when the cluster is first made. C.UTF-8 lets pg_trgm search
+    # text in every script; the default, C, finds no Thai.
+    initdb:
+      database: {{ .Values.postgresql.database }}
+      owner: brokk
+      encoding: UTF8
+      localeCollate: C
+      localeCType: C.UTF-8
+  postgresql:
+    parameters:
+      # Error lines leave out key values, so no text reaches the pod log.
+      log_error_verbosity: terse
+  managed:
+    roles:
+      - name: brokk
+        ensure: present
+        login: true
+      - name: brokk_event_source
+        ensure: present
+        login: true
+        inherit: false
+        passwordSecret:
+          name: {{ .Values.secrets.dbEventSource.name }}
+      - name: brokk_home_proxy
+        ensure: present
+        login: true
+        inherit: false
+        passwordSecret:
+          name: {{ .Values.secrets.dbHomeProxy.name }}
+  storage:
+    {{- with .Values.storageClass }}
+    storageClass: {{ . }}
+    {{- end }}
+    size: {{ .Values.postgresql.storageSize }}
+  resources:
+    {{- toYaml .Values.postgresql.resources | nindent 4 }}
+  {{- with .Values.postgresql.extraSpec }}
+  {{- toYaml . | nindent 2 }}
+  {{- end }}
+{{- end }}

@@ -1,0 +1,52 @@
+{
+  "id": "10",
+  "chatName": "ชมรมถ่ายภาพ",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "โอ๊ต",
+      "text": "แพรว เลนส์ 50 ที่เธอจะขาย ยังอยู่ไหม",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "สนใจเหมือนกัน",
+      "sentAt": "2026-11-15T19:30:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "โอ๊ต",
+      "text": "ทริปถ่ายรูปวันเสาร์ไปไหนดี",
+      "sentAt": "2026-11-15T20:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "สวนรถไฟมั้ย",
+      "sentAt": "2026-11-15T20:30:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "โอ๊ต",
+      "text": "ได้",
+      "sentAt": "2026-11-15T21:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "โอ๊ต",
+      "text": "แพรวเห็นข้อความข้างบนไหม ถามอีกทีนะ เลนส์ยังขายอยู่หรือเปล่า",
+      "sentAt": "2026-11-15T21:30:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "ถ้าโอ๊ตไม่เอาเราขอต่อนะ",
+      "sentAt": "2026-11-15T22:00:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "alert",
+  "why": "A follow-up that repeats an unanswered question to the owner.",
+  "confirmedByOwner": false
+}

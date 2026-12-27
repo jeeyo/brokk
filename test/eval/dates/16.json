@@ -1,0 +1,38 @@
+{
+  "id": "16",
+  "chatName": "ทีมขาย",
+  "ownerName": "ดาว",
+  "messages": [
+    {
+      "sender": "หัวหน้าหนึ่ง",
+      "text": "พรุ่งนี้บ่ายสามโมงเข้าพบลูกค้าด้วยกันนะ",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ตั้ม",
+      "text": "รับทราบครับ",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "หัวหน้าหนึ่ง",
+      "text": "ดาวไปด้วยได้ไหม",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ดาว",
+      "text": "ได้ค่ะ",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "พรุ่งนี้บ่ายสามโมง",
+  "expected": {
+    "date": "2026-11-19",
+    "time": "15:00"
+  },
+  "why": "บ่ายสามโมง is 15:00, tomorrow Thursday 19 November.",
+  "confirmedByOwner": false
+}

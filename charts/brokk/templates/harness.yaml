@@ -1,0 +1,99 @@
+{{- $name := include "brokk.name" (list . "harness") -}}
+# brokk-harness: OpenCode's server, which runs the bots' conversations with
+# the model. Its disk is scratch; brokk-core holds everything that lasts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "brokk.labels" (list . "harness") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        {{- include "brokk.podLabels" (list . "harness") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      {{- include "brokk.podCommon" (list . true) | nindent 6 }}
+      containers:
+        - name: brokk-harness
+          image: {{ include "brokk.image" (list . "harness" .Values.harness.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "brokk.containerSecurity" . | nindent 12 }}
+          ports:
+            - name: opencode
+              containerPort: 4096
+            - name: workspace
+              containerPort: 8090
+          env:
+            - name: BROKK_MODEL_URL
+              value: {{ required "model.url is required" .Values.model.url }}
+            - name: BROKK_MODEL_NAME
+              value: {{ required "model.name is required" .Values.model.name | quote }}
+            - name: BROKK_MODEL_CONTEXT
+              value: {{ int .Values.model.context | quote }}
+            - name: BROKK_MODEL_OUTPUT
+              value: {{ int .Values.model.output | quote }}
+            - name: BROKK_TOOL_SERVER_URL
+              value: {{ include "brokk.url" (list . "core" 8081) }}/mcp
+            - name: BROKK_HARNESS_WORK_DIR
+              value: /work
+            - name: BROKK_HARNESS_OPENCODE_HOME
+              value: /work/home
+            - name: BROKK_HARNESS_OPENCODE_PORT
+              value: "4096"
+            - name: BROKK_HARNESS_WORKSPACE_PORT
+              value: "8090"
+            - name: OPENCODE_LOG_LEVEL
+              value: {{ .Values.harness.logLevel }}
+            - name: TZ
+              value: {{ .Values.timeZone }}
+            {{- include "brokk.secretEnv" (list "OPENCODE_PASSWORD" .Values.secrets.harnessPassword) | nindent 12 }}
+            {{- include "brokk.secretEnv" (list "BROKK_HARNESS_WORKSPACE_TOKEN" .Values.secrets.harnessWorkspaceToken) | nindent 12 }}
+            {{- with .Values.harness.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            httpGet: { path: /healthz, port: workspace }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: workspace }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.harness.resources | nindent 12 }}
+      volumes:
+        - name: work
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: brokk
+spec:
+  selector:
+    app: {{ $name }}
+  ports:
+    - { name: opencode, protocol: TCP, port: 4096, targetPort: opencode }
+    - { name: workspace, protocol: TCP, port: 8090, targetPort: workspace }

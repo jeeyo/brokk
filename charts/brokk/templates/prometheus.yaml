@@ -1,0 +1,29 @@
+{{- define "brokk.prometheus.env" -}}
+{{ include "brokk.secretEnv" (list "BROKK_PROMETHEUS_API_TOKEN" .Values.secrets.prometheusToken) }}
+- name: BROKK_PROMETHEUS_SERVER_URL
+  value: {{ required "prometheus.serverUrl is required" .Values.prometheus.serverUrl }}
+- name: BROKK_PROMETHEUS_INSTANCES_FILE
+  value: /etc/brokk-prometheus/instances.json
+- name: BROKK_PORT
+  value: "8080"
+- name: TZ
+  value: {{ .Values.timeZone }}
+{{- end -}}
+{{- if .Values.prometheus.enabled }}
+{{- $instances := include "brokk.name" (list . "prometheus-instances") }}
+# Read by brokk-core too; both restart when it changes.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $instances }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: brokk
+data:
+  instances.json: |
+    {{- .Values.prometheus.instancesJson | nindent 4 }}
+---
+{{- $mounts := "- { name: instances, mountPath: /etc/brokk-prometheus, readOnly: true }" }}
+{{- $volumes := printf "- { name: instances, configMap: { name: %s } }" $instances }}
+{{ include "brokk.integration" (dict "root" . "name" "prometheus" "values" .Values.prometheus "recreate" false "env" (include "brokk.prometheus.env" .) "mounts" $mounts "volumes" $volumes "podAnnotations" (include "brokk.instancesVersion" .)) }}
+{{- end }}

@@ -1,0 +1,38 @@
+{
+  "id": "06",
+  "chatName": "เพื่อนบ้าน",
+  "ownerName": "ก้อย",
+  "messages": [
+    {
+      "sender": "ลุงชัย",
+      "text": "อีกสามวันจะมีงานเลี้ยงหมู่บ้านนะ",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ป้านวล",
+      "text": "ไปแน่นอน",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ลุงชัย",
+      "text": "ก้อยมาช่วยจัดโต๊ะได้มั้ย",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ก้อย",
+      "text": "ได้ค่ะลุง อีกสามวันเจอกัน",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "อีกสามวัน",
+  "expected": {
+    "date": "2026-11-21",
+    "time": null
+  },
+  "why": "Three days after Wednesday 18 November is Saturday 21 November.",
+  "confirmedByOwner": false
+}

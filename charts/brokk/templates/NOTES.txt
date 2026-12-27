@@ -1,0 +1,13 @@
+brokk is at {{ .Values.publicUrl }} once its pods are ready:
+
+  kubectl -n {{ .Release.Namespace }} get pods
+
+A pod in CreateContainerConfigError is missing a Secret: see "Secrets" in the
+chart's README.
+{{- if not .Values.ingress.enabled }}
+
+No ingress was made. Route {{ .Values.publicUrl }} to Service {{ include "brokk.name" (list . "core") }}, port 8080.
+{{- end }}
+
+`helm uninstall` keeps the database and the volume claims. Delete them by hand
+if you mean to lose what brokk holds.

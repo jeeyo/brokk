@@ -1,0 +1,38 @@
+{
+  "id": "04",
+  "chatName": "ครอบครัวใหญ่",
+  "ownerName": "ภูมิ",
+  "messages": [
+    {
+      "sender": "ป้าแดง",
+      "text": "เสาร์หน้ามาทำบุญที่บ้านกันนะ",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "น้าเล็ก",
+      "text": "ได้จ้ะ",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ป้าแดง",
+      "text": "ภูมิกลับมาได้ไหมลูก",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ภูมิ",
+      "text": "ได้ครับป้า เสาร์หน้าผมกลับ",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "เสาร์หน้า",
+  "expected": {
+    "date": "2026-11-28",
+    "time": null
+  },
+  "why": "Read as the Saturday of next week (28 November); this Saturday (21) is the other reading, settled by the owner.",
+  "confirmedByOwner": false
+}

@@ -1,0 +1,39 @@
+{
+  "name": "@brokk/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "brokk-core: the web UI's server, login, and (from Phase 3) the scheduler and run worker.",
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "tsc -p tsconfig.json --noEmit && eslint . && prettier --check src",
+    "test": "vitest run",
+    "start": "node dist/main.js",
+    "test:harness": "BROKK_TEST_OPENCODE=1 vitest run src/harness/boundary.test.ts"
+  },
+  "dependencies": {
+    "@a2ui/agent": "0.1.0",
+    "@alibaba-group/opensandbox": "1.2.1",
+    "@brokk/db": "workspace:*",
+    "@brokk/integration-api": "workspace:*",
+    "@brokk/telemetry": "workspace:*",
+    "@brokk/views": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@opencode/client": "2.3.0",
+    "drizzle-orm": "0.45.4",
+    "fastify": "5.12.8",
+    "openid-client": "6.9.0",
+    "postgres": "4.1.1",
+    "web-push": "3.6.7",
+    "ws": "8.23.0"
+  },
+  "devDependencies": {
+    "@brokk/harness": "workspace:*",
+    "@opentelemetry/sdk-logs": "3.1.1",
+    "@opentelemetry/sdk-metrics": "3.1.1",
+    "@opentelemetry/sdk-trace": "3.1.1",
+    "@types/web-push": "3.6.4",
+    "@types/ws": "8.18.2"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "09",
+  "chatName": "ทริปเชียงใหม่",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "บีม",
+      "text": "สรุปไปเชียงใหม่ 12-15 ธันวานะ",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "แพรว",
+      "text": "โอเค เราไปด้วย",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "ไปๆ",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "ใครจองตั๋วรถไฟ",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "แพรวรับไปแล้วนี่ แพรว จองตั๋วรถไฟให้เราหรือยัง",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "ตู้นอนนะ ชั้นล่าง",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "รอฟังนะ",
+      "sentAt": "2026-11-15T19:12:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "alert",
+  "why": "A question about a plan the owner joined.",
+  "confirmedByOwner": false
+}

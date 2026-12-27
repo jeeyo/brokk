@@ -1,0 +1,46 @@
+{
+  "id": "07",
+  "chatName": "ทริปญี่ปุ่น",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "เจ",
+      "text": "ตั๋วเครื่องบิน confirm แล้วนะ",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ต้า",
+      "text": "โรงแรมล่ะ",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "แพรว can you check the booking ให้หน่อย ว่า hotel confirm หรือยัง",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ต้า",
+      "text": "ถ้ายังต้องรีบจอง ราคาขึ้นทุกวัน",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "เจ",
+      "text": "thanks na",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ต้า",
+      "text": "ไปแล้วอย่าลืมพาสปอร์ตนะทุกคน",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "alert",
+  "why": "A question to the owner in mixed Thai and English.",
+  "confirmedByOwner": false
+}

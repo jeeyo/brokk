@@ -1,0 +1,46 @@
+{
+  "id": "01",
+  "chatName": "เพื่อนมัธยม",
+  "ownerName": "แพรว",
+  "messages": [
+    {
+      "sender": "ก้อง",
+      "text": "คืนนี้ใครดูบอลบ้าง",
+      "sentAt": "2026-11-15T19:00:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "ไม่ดูอะ ง่วง",
+      "sentAt": "2026-11-15T19:02:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "ดูๆ คู่ใหญ่เลย",
+      "sentAt": "2026-11-15T19:04:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ก้อง",
+      "text": "แพรว พรุ่งนี้เธอไปถึงร้านกี่โมง จะได้จองโต๊ะถูก",
+      "sentAt": "2026-11-15T19:06:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "ฝน",
+      "text": "เราน่าจะสายนิดนึงนะ",
+      "sentAt": "2026-11-15T19:08:00+07:00",
+      "mentionsOwner": false
+    },
+    {
+      "sender": "บีม",
+      "text": "เดี๋ยวเราไปก่อนก็ได้",
+      "sentAt": "2026-11-15T19:10:00+07:00",
+      "mentionsOwner": false
+    }
+  ],
+  "expected": "alert",
+  "why": "A direct question to the owner by name.",
+  "confirmedByOwner": false
+}

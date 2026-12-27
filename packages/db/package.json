@@ -1,0 +1,37 @@
+{
+  "name": "@brokk/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "brokk's database schema, migrations, restricted accounts and connection client.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema": {
+      "types": "./dist/schema/index.d.ts",
+      "default": "./dist/schema/index.js"
+    }
+  },
+  "bin": {
+    "brokk-db-migrate": "./dist/migrate.js"
+  },
+  "files": [
+    "dist",
+    "migrations"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "tsc -p tsconfig.json --noEmit && eslint . && prettier --check src test drizzle.config.ts vitest.config.ts",
+    "test": "vitest run",
+    "generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "postgres": "4.1.1"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.11"
+  }
+}

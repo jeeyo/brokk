@@ -1,0 +1,3 @@
+#!/bin/sh
+# /opt/brokk/bin/brokk-sandbox: what brokk-core runs in the sandbox.
+exec node /opt/brokk/helper/brokk-sandbox.mjs "$@"

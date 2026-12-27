@@ -1,0 +1,38 @@
+{
+  "id": "08",
+  "chatName": "เพื่อนสนิท",
+  "ownerName": "ข้าวหอม",
+  "messages": [
+    {
+      "sender": "ออม",
+      "text": "สิ้นเดือนนี้ไปกินชาบูฉลองเงินเดือนออก",
+      "sentAt": "2026-11-18T09:50:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "พลอย",
+      "text": "ไปๆ",
+      "sentAt": "2026-11-18T09:53:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ออม",
+      "text": "ข้าวหอมไปด้วยกันนะ",
+      "sentAt": "2026-11-18T09:57:00+07:00",
+      "fromOwner": false
+    },
+    {
+      "sender": "ข้าวหอม",
+      "text": "ไปจ้า สิ้นเดือน",
+      "sentAt": "2026-11-18T10:00:00+07:00",
+      "fromOwner": true
+    }
+  ],
+  "phrase": "สิ้นเดือนนี้",
+  "expected": {
+    "date": "2026-11-30",
+    "time": null
+  },
+  "why": "The end of this month is Monday 30 November.",
+  "confirmedByOwner": false
+}
