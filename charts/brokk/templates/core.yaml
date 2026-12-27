@@ -167,10 +167,10 @@ spec:
               value: {{ int .Values.sandbox.maxRunning | quote }}
             - name: BROKK_SANDBOX_IDLE_MINUTES
               value: {{ int .Values.sandbox.idleMinutes | quote }}
-            - name: BROKK_HOME_DOMAIN
-              value: {{ required "sandbox.homeDomain is required" .Values.sandbox.homeDomain }}
-            - name: BROKK_HOME_PROXY_URL
-              value: {{ include "brokk.url" (list . "home-proxy" 3128) }}
+            - name: BROKK_INTERNAL_DOMAIN
+              value: {{ required "sandbox.internalDomain is required" .Values.sandbox.internalDomain }}
+            - name: BROKK_SANDBOX_INTERNAL_PROXY_URL
+              value: {{ include "brokk.url" (list . "sandbox-internal-proxy" 3128) }}
             {{- end }}
             {{- include "brokk.otelEnv" . | nindent 12 }}
             {{- with .Values.telemetry.traceUrlTemplate }}

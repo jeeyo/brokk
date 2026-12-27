@@ -1,6 +1,6 @@
 // CUJ 6, a bot with a sandbox, against the sandbox fake: the owner creates a
 // bot with instructions, gives it the browser and shell tools on its page
-// and adds home.example.test to its home access; no sandbox runs. The owner
+// and adds home.example.test to its internal access; no sandbox runs. The owner
 // opens the screen, waits through "Starting" and sees the fake's still
 // picture. A run of that bot that calls web_fetch meanwhile shows "Waiting
 // for the sandbox". Closing the screen lets the run start again; it writes a
@@ -67,7 +67,7 @@ atBothWidths(
     expect(fake.status()).toBeLessThan(300);
 
     try {
-      // A bot with instructions, the browser and shell tools and one home host.
+      // A bot with instructions, the browser and shell tools and one internal host.
       const bot = await api<Bot>(page, "POST", "/api/bots", {
         name: uniqueName(),
         instructions:
@@ -84,7 +84,7 @@ atBothWidths(
       }).toPass({ timeout: 10_000 });
       await card.getByLabel("Hostname to add").fill("home.example.test");
       await card.getByRole("button", { name: "Add", exact: true }).click();
-      await expect(card.getByTestId("home-host")).toHaveText([
+      await expect(card.getByTestId("internal-host")).toHaveText([
         "home.example.test",
       ]);
       // No sandbox runs yet.

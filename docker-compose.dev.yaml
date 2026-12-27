@@ -47,10 +47,10 @@
 #   curl -X POST localhost:9094/fake/delay -d '{"startDelayMs":3000}'
 #   curl localhost:9094/fake/state
 #
-# brokk-home-proxy runs against the database's brokk_home_proxy account
+# brokk-sandbox-internal-proxy runs against the database's brokk_home_proxy account
 # with the sandbox fake as its upstream, on http://localhost:3128; locally it
 # is used for the refusal path only (a CONNECT without a valid token gets
-# 407). `sandbox` is on here with BROKK_SANDBOX_BACKEND=fake; the home
+# 407). `sandbox` is on here with BROKK_SANDBOX_BACKEND=fake; the internal
 # domain is example.test.
 #
 # The login fake shares brokk-core's network (network_mode: service), so
@@ -156,8 +156,8 @@ services:
       BROKK_SANDBOX_FAKE_URL: http://sandbox-fake:9094
       BROKK_SANDBOX_CLAIMS_URL: http://sandbox-fake:9094
       BROKK_SANDBOX_IMAGE: brokk-sandbox:dev
-      BROKK_HOME_DOMAIN: example.test
-      BROKK_HOME_PROXY_URL: http://brokk-home-proxy:3128
+      BROKK_INTERNAL_DOMAIN: example.test
+      BROKK_SANDBOX_INTERNAL_PROXY_URL: http://brokk-sandbox-internal-proxy:3128
       # Phase 8: the run page's trace link, and the test clock control
       # (POST /api/test/clock) the journey tests use. Local stack only.
       BROKK_TRACE_URL_TEMPLATE: https://grafana.example.test/trace/{traceId}
@@ -255,14 +255,14 @@ services:
       line-fake:
         condition: service_started
 
-  # Phase 7: the home proxy, as on the cluster: read-only root, user 1000,
+  # Phase 7: the internal proxy, as on the cluster: read-only root, user 1000,
   # /tmp only. Its upstream is the sandbox fake's port, which speaks no TLS;
-  # the accepted path is covered by apps/home-proxy's own tests.
-  brokk-home-proxy:
+  # the accepted path is covered by apps/sandbox-internal-proxy's own tests.
+  brokk-sandbox-internal-proxy:
     build:
       context: .
-      dockerfile: apps/home-proxy/Dockerfile
-    image: brokk-home-proxy:dev
+      dockerfile: apps/sandbox-internal-proxy/Dockerfile
+    image: brokk-sandbox-internal-proxy:dev
     user: "1000:1000"
     read_only: true
     cap_drop: [ALL]
@@ -270,9 +270,9 @@ services:
     tmpfs:
       - /tmp:size=16m,mode=1777
     environment:
-      BROKK_HOME_PROXY_DATABASE_URL: postgres://brokk_home_proxy:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1@postgres:5432/brokk
-      BROKK_HOME_PROXY_UPSTREAM: sandbox-fake:9094
-      BROKK_HOME_PROXY_PORT: "3128"
+      BROKK_SANDBOX_INTERNAL_PROXY_DATABASE_URL: postgres://brokk_home_proxy:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1@postgres:5432/brokk
+      BROKK_SANDBOX_INTERNAL_PROXY_UPSTREAM: sandbox-fake:9094
+      BROKK_SANDBOX_INTERNAL_PROXY_PORT: "3128"
     ports:
       - "127.0.0.1:3128:3128"
     depends_on:

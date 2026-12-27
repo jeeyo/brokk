@@ -1,4 +1,4 @@
-// Every metric brokk-home-proxy defines is in the catalogue, dashboards/names.ts
+// Every metric brokk-sandbox-internal-proxy defines is in the catalogue, dashboards/names.ts
 // (Phase 8 addendum, "The metrics catalogue"): the names are read from the
 // meter in use while the instrument factory runs, and, as a backstop, from
 // the sources.
@@ -16,10 +16,12 @@ interface Names {
   metricsOf(process: string): readonly { name: string }[];
 }
 
-describe("brokk-home-proxy's instruments", () => {
+describe("brokk-sandbox-internal-proxy's instruments", () => {
   it("are each in dashboards/names.ts", async () => {
     const names = (await import(NAMES)) as Names;
-    const catalogue = new Set(names.metricsOf("home-proxy").map((m) => m.name));
+    const catalogue = new Set(
+      names.metricsOf("sandbox-internal-proxy").map((m) => m.name),
+    );
     const used = recordInstrumentNames(() => {
       createProxyInstruments();
     });

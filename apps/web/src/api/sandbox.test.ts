@@ -1,5 +1,5 @@
 // The sandbox calls (paths, methods, bodies, the 404 of a bot without a
-// sandbox), the screen address, the home access rule, and the remote view
+// sandbox), the screen address, the internal access rule, and the remote view
 // helpers.
 
 import { describe, expect, it } from "vitest";
@@ -7,7 +7,7 @@ import { ApiError } from "./client";
 import {
   closedText,
   createSandboxApi,
-  HOME_ACCESS_MAX,
+  INTERNAL_ACCESS_MAX,
   hostnameProblem,
   keysymFor,
   normalizeHostname,
@@ -35,15 +35,15 @@ describe("sandbox api", () => {
     await c.sandbox(BOT);
     await c.openView(BOT);
     await c.stop(BOT);
-    await c.homeAccess(BOT);
-    await c.putHomeAccess(BOT, ["home.example.test"]);
+    await c.internalAccess(BOT);
+    await c.putInternalAccess(BOT, ["home.example.test"]);
     expect(r.seen.map((s) => [s.init?.method, s.url])).toEqual([
       ["GET", "/api/sandbox/config"],
       ["GET", `/api/bots/${BOT}/sandbox`],
       ["POST", `/api/bots/${BOT}/sandbox/view`],
       ["POST", `/api/bots/${BOT}/sandbox/stop`],
-      ["GET", `/api/bots/${BOT}/home-access`],
-      ["PUT", `/api/bots/${BOT}/home-access`],
+      ["GET", `/api/bots/${BOT}/internal-access`],
+      ["PUT", `/api/bots/${BOT}/internal-access`],
     ]);
     expect(r.seen[2]?.init?.body).toBeUndefined();
     expect(r.seen[5]?.init?.body).toBe(
@@ -64,7 +64,7 @@ describe("sandbox api", () => {
   it("passes a refusal's code and field on", async () => {
     const r = recorder(400, { error: "bad_input", field: "hostnames" });
     const err = await createSandboxApi(r.fetchFn)
-      .putHomeAccess(BOT, ["*.example.test"])
+      .putInternalAccess(BOT, ["*.example.test"])
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect((err as ApiError).field).toBe("hostnames");
@@ -87,7 +87,7 @@ describe("screenUrl", () => {
   });
 });
 
-describe("home access rule", () => {
+describe("internal access rule", () => {
   const d = "example.test";
   it("accepts the domain and names under it, lower-cased and trimmed", () => {
     expect(normalizeHostname(" Home.Example.TEST ", d)).toBe(
@@ -127,7 +127,7 @@ describe("home access rule", () => {
       /already/,
     );
     const full = Array.from(
-      { length: HOME_ACCESS_MAX },
+      { length: INTERNAL_ACCESS_MAX },
       (_, i) => `h${i}.example.test`,
     );
     expect(hostnameProblem("new.example.test", d, full)).toBe(

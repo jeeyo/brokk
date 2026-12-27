@@ -1,7 +1,7 @@
-// brokk-home-proxy: opens a connection to a home hostname for a sandbox
+// brokk-sandbox-internal-proxy: opens a connection to an internal hostname for a sandbox
 // only when the sandbox's token belongs to a running sandbox and the
 // hostname is on the list of the bot that owns it (Phase 7 addendum, "The
-// home proxy"). Reads one view through the brokk_home_proxy account.
+// internal proxy"). Reads one view through the brokk_home_proxy account.
 
 import postgres from "postgres";
 import {
@@ -17,10 +17,10 @@ import {
   type Settings,
 } from "./config.js";
 import { createProxyInstruments } from "./instruments.js";
-import { createHomeProxy } from "./proxy.js";
+import { createInternalProxy } from "./proxy.js";
 
 // Phase 8: an uncaught error prints only its type (see @brokk/telemetry).
-installCrashHandlers({ serviceName: "brokk-home-proxy" });
+installCrashHandlers({ serviceName: "brokk-sandbox-internal-proxy" });
 
 function readSettings(): Settings {
   try {
@@ -28,7 +28,7 @@ function readSettings(): Settings {
   } catch (err) {
     if (err instanceof SettingsError) {
       // The message names the setting, never its value.
-      process.stderr.write(`brokk-home-proxy: ${err.message}\n`);
+      process.stderr.write(`brokk-sandbox-internal-proxy: ${err.message}\n`);
       process.exit(EXIT_CONFIG);
     }
     throw err;
@@ -38,16 +38,16 @@ function readSettings(): Settings {
 async function main(): Promise<void> {
   const settings = readSettings();
   const telemetry = setupTelemetry({
-    serviceName: "brokk-home-proxy",
+    serviceName: "brokk-sandbox-internal-proxy",
     ...(settings.otlpEndpoint ? { endpoint: settings.otlpEndpoint } : {}),
   });
   const log = getLogger("main");
   const sql = postgres(settings.databaseUrl, {
     max: 2,
     onnotice: () => {},
-    connection: { application_name: "brokk-home-proxy" },
+    connection: { application_name: "brokk-sandbox-internal-proxy" },
   });
-  const proxy = createHomeProxy({
+  const proxy = createInternalProxy({
     lookup: dbLookup(sql),
     upstream: settings.upstream,
     instruments: createProxyInstruments(),
@@ -59,7 +59,7 @@ async function main(): Promise<void> {
   await new Promise<void>((resolve) =>
     proxy.server.listen(settings.port, "0.0.0.0", () => resolve()),
   );
-  log.info("home_proxy.started", {});
+  log.info("sandbox_internal_proxy.started", {});
 
   let stopping = false;
   const stop = async () => {
@@ -76,6 +76,8 @@ async function main(): Promise<void> {
 
 main().catch((err: unknown) => {
   const type = err instanceof Error ? err.name : "unknown";
-  process.stderr.write(`brokk-home-proxy: failed to start (${type})\n`);
+  process.stderr.write(
+    `brokk-sandbox-internal-proxy: failed to start (${type})\n`,
+  );
   process.exit(1);
 });

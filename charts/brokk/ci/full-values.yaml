@@ -28,8 +28,8 @@ sandbox:
   enabled: true
   image: ghcr.io/jeeyo/brokk/sandbox-pod:sha-0000000
   storageClass: sandbox
-  homeDomain: example.com
-  homeProxy: { upstream: ingress.example.com:443 }
+  internalDomain: example.com
+  internalProxy: { upstream: ingress.example.com:443 }
 networkPolicy:
   ports: { model: 443 }
   peers:

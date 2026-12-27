@@ -281,7 +281,7 @@ describe.skipIf(!adminUrl)("database on PostgreSQL 17", () => {
       });
   });
 
-  it("adds sandboxes, the runs columns and the home proxy view (migration 0008)", async () => {
+  it("adds sandboxes, the runs columns and the internal proxy view (migration 0008)", async () => {
     const cols = await owner.sql<
       { column_name: string; data_type: string; is_nullable: string }[]
     >`

@@ -1,4 +1,4 @@
-// The home proxy's refusals and its accepted path, in process (no port):
+// The internal proxy's refusals and its accepted path, in process (no port):
 // the CONNECT handler runs on an in-memory socket pair, with an in-memory
 // view and upstream (Phase 7 addendum, "Done when").
 import { duplexPair } from "node:stream";
@@ -7,7 +7,7 @@ import { MetricReader } from "@opentelemetry/sdk-metrics";
 import { InMemorySpanExporter } from "@opentelemetry/sdk-trace";
 import { setupTelemetry } from "@brokk/telemetry";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { createHomeProxy } from "./proxy.js";
+import { createInternalProxy } from "./proxy.js";
 import { createProxyInstruments } from "./instruments.js";
 import {
   BOT,
@@ -30,7 +30,7 @@ const lookup = () =>
   memoryLookup({ [TOKEN]: { botId: BOT, hostnames: ["home.example.test"] } });
 
 async function connect(
-  proxy: ReturnType<typeof createHomeProxy>,
+  proxy: ReturnType<typeof createInternalProxy>,
   target: string,
   auth?: string,
 ) {
@@ -47,9 +47,9 @@ async function connect(
 
 afterAll(() => vi.restoreAllMocks());
 
-describe("home proxy refusals", () => {
+describe("internal proxy refusals", () => {
   const dial = echoDial();
-  const proxy = createHomeProxy({
+  const proxy = createInternalProxy({
     lookup: lookup(),
     upstream: UPSTREAM,
     dial: dial.dial,
@@ -113,7 +113,7 @@ describe("home proxy refusals", () => {
   });
 
   it("answers 502 when the upstream cannot be reached", async () => {
-    const p = createHomeProxy({
+    const p = createInternalProxy({
       lookup: lookup(),
       upstream: UPSTREAM,
       dial: failingDial(),
@@ -123,7 +123,7 @@ describe("home proxy refusals", () => {
   });
 
   it("refuses beyond the connections allowed per token (429)", async () => {
-    const p = createHomeProxy({
+    const p = createInternalProxy({
       lookup: lookup(),
       upstream: UPSTREAM,
       dial: echoDial().dial,
@@ -137,10 +137,10 @@ describe("home proxy refusals", () => {
   });
 });
 
-describe("home proxy accepted path", () => {
+describe("internal proxy accepted path", () => {
   it("accepts a listed hostname (case-insensitive), dials only the upstream and pipes bytes both ways", async () => {
     const dial = echoDial();
-    const proxy = createHomeProxy({
+    const proxy = createInternalProxy({
       lookup: lookup(),
       upstream: UPSTREAM,
       dial: dial.dial,
@@ -164,7 +164,7 @@ describe("home proxy accepted path", () => {
 
   it("reads the list on every CONNECT, so a change applies to the next one", async () => {
     const l = lookup();
-    const proxy = createHomeProxy({
+    const proxy = createInternalProxy({
       lookup: l,
       upstream: UPSTREAM,
       dial: echoDial().dial,
@@ -182,14 +182,14 @@ describe("home proxy accepted path", () => {
   });
 });
 
-describe("home proxy telemetry", () => {
+describe("internal proxy telemetry", () => {
   it("never exports a hostname or a token, for refused or allowed connections", async () => {
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     const spans = new InMemorySpanExporter();
     const logs = new InMemoryLogRecordExporter();
     const reader = new TestMetricReader();
     const telemetry = setupTelemetry({
-      serviceName: "brokk-home-proxy",
+      serviceName: "brokk-sandbox-internal-proxy",
       endpoint: "",
       console: false,
       spanExporter: spans,
@@ -197,7 +197,7 @@ describe("home proxy telemetry", () => {
       metricReader: reader,
     });
     const host = "chatsecret-4471-qq.example.test";
-    const proxy = createHomeProxy({
+    const proxy = createInternalProxy({
       lookup: lookup(),
       upstream: UPSTREAM,
       dial: echoDial().dial,

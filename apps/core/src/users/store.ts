@@ -31,8 +31,8 @@ export interface UserView {
   /** Usage at a glance (the Users page). */
   bots: number;
   runsToday: number;
-  /** Step 2: the home hostnames opened to them; null for the admin (any). */
-  homeHosts: string[] | null;
+  /** Step 2: the internal hostnames opened to them; null for the admin (any). */
+  internalHosts: string[] | null;
 }
 
 export interface LoginFound {
@@ -271,14 +271,14 @@ export async function listUsers(sql: Sql): Promise<UserView[]> {
   const since = new Date(now());
   since.setHours(0, 0, 0, 0);
   const rows = await sql<
-    (UserRow & { bots: number; runs_today: number; home_hosts: string[] })[]
+    (UserRow & { bots: number; runs_today: number; internal_hosts: string[] })[]
   >`
     select u.*,
       (select count(*)::int from bots b where b.user_id = u.id) as bots,
       (select count(*)::int from runs r join bots b on b.id = r.bot_id
         where b.user_id = u.id and r.queued_at >= ${since.toISOString()}::timestamptz) as runs_today,
       array(select h.hostname from user_home_hosts h where h.user_id = u.id
-        order by h.hostname) as home_hosts
+        order by h.hostname) as internal_hosts
     from users u order by u.role, u.created_at`;
   return rows.map((r) => ({
     id: r.id,
@@ -289,7 +289,7 @@ export async function listUsers(sql: Sql): Promise<UserView[]> {
     createdAt: iso(r.created_at),
     bots: r.bots,
     runsToday: r.runs_today,
-    homeHosts: r.role === "admin" ? null : r.home_hosts,
+    internalHosts: r.role === "admin" ? null : r.internal_hosts,
   }));
 }
 
@@ -343,13 +343,13 @@ export async function deleteUser(
   });
 }
 
-// ------------------------------------------------------- home allowlist
+// ------------------------------------------------------- internal allowlist
 
 /**
- * Step 2: the home hostnames a user's bots may list, or null for the
- * admin (any hostname under the home domain).
+ * Step 2: the internal hostnames a user's bots may list, or null for the
+ * admin (any hostname under the internal domain).
  */
-export async function homeHostsOf(
+export async function internalHostsOf(
   sql: Sql,
   userId: string,
 ): Promise<string[] | null> {
@@ -368,7 +368,7 @@ export async function homeHostsOf(
  * list is). A hostname taken off is taken off that user's bots at once; the
  * proxy's view would ignore it anyway.
  */
-export async function setHomeHosts(
+export async function setInternalHosts(
   sql: Sql,
   userId: string,
   hostnames: string[],
@@ -376,7 +376,7 @@ export async function setHomeHosts(
   const [u] = await sql<{ role: string }[]>`
     select role from users where id = ${userId}`;
   if (!u) throw new ServiceError("not_found");
-  // The admin's own bots may list any home hostname.
+  // The admin's own bots may list any internal hostname.
   if (u.role === "admin") throw new ServiceError("bad_input", "user");
   await sql.begin(async (tx) => {
     await tx`delete from user_home_hosts where user_id = ${userId}`;

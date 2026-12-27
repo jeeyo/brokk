@@ -8,8 +8,8 @@
 //   GET    /api/users                   UserView[] (with bots and runs today)
 //   PATCH  /api/users/{id}              { displayName?, status? }
 //   DELETE /api/users/{id}              204; their bots (and sandboxes) first
-//   GET    /api/users/{id}/home-hosts   { hostnames } the home hostnames
-//   PUT    /api/users/{id}/home-hosts   { hostnames } opened to the user's
+//   GET    /api/users/{id}/internal-hosts   { hostnames } the internal hostnames
+//   PUT    /api/users/{id}/internal-hosts   { hostnames } opened to the user's
 //                                       bots (step 2); not for the admin,
 //                                       whose bots may list any
 //   GET    /api/users/{id}/usage        a user's limits and use (step 3)
@@ -47,15 +47,15 @@ import {
   createInvite,
   deleteUser,
   DISPLAY_NAME_MAX,
-  homeHostsOf,
+  internalHostsOf,
   listUsers,
   openInvite,
   patchUser,
   pendingInvites,
   revokeInvite,
-  setHomeHosts,
+  setInternalHosts,
 } from "../../users/store.js";
-import { normalizeHostnames } from "../../sandbox/home-access.js";
+import { normalizeHostnames } from "../../sandbox/internal-access.js";
 import {
   limitDefaults,
   setLimitDefaults,
@@ -73,8 +73,8 @@ export interface UserRoutesDeps {
   login: "password" | "oidc";
   /** Deletes one bot as the bots service does (its sandbox and claim first). */
   removeBot?: (botId: string) => Promise<void>;
-  /** The home domain (BROKK_HOME_DOMAIN); without it, no home allowlists. */
-  homeDomain?: string | undefined;
+  /** The internal domain (BROKK_INTERNAL_DOMAIN); without it, no internal allowlists. */
+  internalDomain?: string | undefined;
   /**
    * Phase 11 step 4: signs a deleted user out of every integration (their
    * sign-ins and state at each service go). Failures are logged, not thrown.
@@ -235,28 +235,28 @@ export function registerUserRoutes(
     }),
   );
 
-  const homeDomain = () => {
-    if (!d.homeDomain) throw new ServiceError("sandbox_disabled");
-    return d.homeDomain;
+  const internalDomain = () => {
+    if (!d.internalDomain) throw new ServiceError("sandbox_disabled");
+    return d.internalDomain;
   };
   app.get(
-    "/api/users/:id/home-hosts",
+    "/api/users/:id/internal-hosts",
     handle(true, async (_u, req) => {
-      homeDomain();
-      const hosts = await homeHostsOf(d.sql, idOf(req));
+      internalDomain();
+      const hosts = await internalHostsOf(d.sql, idOf(req));
       if (hosts === null) throw new ServiceError("bad_input", "user");
       return { hostnames: hosts };
     }),
   );
   app.put(
-    "/api/users/:id/home-hosts",
+    "/api/users/:id/internal-hosts",
     handle(true, async (_u, req) => {
       const b = (req.body ?? {}) as Record<string, unknown>;
       for (const k of Object.keys(b))
         if (k !== "hostnames") throw new ServiceError("bad_input", k);
-      const list = normalizeHostnames(b["hostnames"], homeDomain());
+      const list = normalizeHostnames(b["hostnames"], internalDomain());
       if (!list) throw new ServiceError("bad_input", "hostnames");
-      return { hostnames: await setHomeHosts(d.sql, idOf(req), list) };
+      return { hostnames: await setInternalHosts(d.sql, idOf(req), list) };
     }),
   );
 

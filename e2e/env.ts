@@ -1,7 +1,7 @@
 // Settings shared by the Playwright config, global setup and tests.
 //
 // By default the tests start the login fake, the LINE fake, the model fake,
-// the push fake, brokk-harness, the sandbox fake, brokk-home-proxy and
+// the push fake, brokk-harness, the sandbox fake, brokk-sandbox-internal-proxy and
 // brokk-core on this machine (ports 19090, 18091, 19091, 19093, 14096 and
 // 18090, 19094, 13128, 18080 with the tool server on 18081) against the
 // PostgreSQL in E2E_DATABASE_URL, which `docker compose -f
@@ -13,7 +13,7 @@
 // docker-compose.dev.yaml stack), set E2E_BASE_URL, E2E_OIDC_ISSUER,
 // E2E_LINE_FAKE_URL (http://localhost:8091 there), E2E_MODEL_FAKE_URL
 // (http://localhost:9091), E2E_PUSH_FAKE_URL (http://localhost:9093),
-// E2E_SANDBOX_FAKE_URL (http://localhost:9094) and E2E_HOME_PROXY_PORT
+// E2E_SANDBOX_FAKE_URL (http://localhost:9094) and E2E_INTERNAL_PROXY_PORT
 // (3128); the tests then start nothing.
 //
 // All values here are test values for the local stack only.
@@ -40,8 +40,8 @@ export const toolServerPort = 18081;
 export const opencodePort = 14096;
 export const workspacePort = 18090;
 export const sandboxFakePort = 19094;
-export const homeProxyPort = Number(
-  process.env["E2E_HOME_PROXY_PORT"] ?? 13128,
+export const internalProxyPort = Number(
+  process.env["E2E_INTERNAL_PROXY_PORT"] ?? 13128,
 );
 
 export const baseURL =
@@ -73,8 +73,8 @@ export const radicaleUrl =
   process.env["E2E_RADICALE_URL"] ?? "http://127.0.0.1:5232";
 export const radicaleOwner = { user: "owner", password: "owner-dev-password" };
 
-/** The test home domain (never the owner's). */
-export const homeDomain = "example.test";
+/** The test internal domain (never the owner's). */
+export const internalDomain = "example.test";
 
 /**
  * A VAPID key pair for the test stack only (made for these tests with
@@ -208,8 +208,8 @@ export const coreEnv: Record<string, string> = {
   BROKK_SANDBOX_FAKE_URL: sandboxFakeUrl,
   BROKK_SANDBOX_CLAIMS_URL: sandboxFakeUrl,
   BROKK_SANDBOX_IMAGE: "brokk-sandbox:e2e",
-  BROKK_HOME_DOMAIN: homeDomain,
-  BROKK_HOME_PROXY_URL: `http://127.0.0.1:${homeProxyPort}`,
+  BROKK_INTERNAL_DOMAIN: internalDomain,
+  BROKK_SANDBOX_INTERNAL_PROXY_URL: `http://127.0.0.1:${internalProxyPort}`,
   // Phase 8: the run page's trace link (cuj-7-wrong checks it). No logs
   // template is set, so the run page shows no Logs link.
   BROKK_TRACE_URL_TEMPLATE: "https://grafana.example.test/trace/{traceId}",
@@ -225,8 +225,8 @@ export const sandboxFakeEnv: Record<string, string> = {
   SANDBOX_FAKE_HOST: "127.0.0.1",
 };
 
-/** The database address with the home proxy's own account. */
-function homeProxyDatabaseUrl(): string {
+/** The database address with the internal proxy's own account. */
+function internalProxyDatabaseUrl(): string {
   const u = new URL(databaseUrl);
   u.username = "brokk_home_proxy";
   u.password = restrictedPasswords.homeProxy;
@@ -234,14 +234,14 @@ function homeProxyDatabaseUrl(): string {
 }
 
 /**
- * brokk-home-proxy, with the sandbox fake as its upstream: the browser
+ * brokk-sandbox-internal-proxy, with the sandbox fake as its upstream: the browser
  * tests use it for the refusal path only (the accepted path is in
- * apps/home-proxy's own tests).
+ * apps/sandbox-internal-proxy's own tests).
  */
-export const homeProxyEnv: Record<string, string> = {
-  BROKK_HOME_PROXY_DATABASE_URL: homeProxyDatabaseUrl(),
-  BROKK_HOME_PROXY_UPSTREAM: `127.0.0.1:${sandboxFakePort}`,
-  BROKK_HOME_PROXY_PORT: String(homeProxyPort),
+export const internalProxyEnv: Record<string, string> = {
+  BROKK_SANDBOX_INTERNAL_PROXY_DATABASE_URL: internalProxyDatabaseUrl(),
+  BROKK_SANDBOX_INTERNAL_PROXY_UPSTREAM: `127.0.0.1:${sandboxFakePort}`,
+  BROKK_SANDBOX_INTERNAL_PROXY_PORT: String(internalProxyPort),
 };
 
 export const pushFakeEnv: Record<string, string> = {

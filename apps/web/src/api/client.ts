@@ -21,8 +21,8 @@ export interface UserRow {
   createdAt: string;
   bots: number;
   runsToday: number;
-  /** Step 2: home hostnames opened to them; null for the admin (any). */
-  homeHosts: string[] | null;
+  /** Step 2: internal hostnames opened to them; null for the admin (any). */
+  internalHosts: string[] | null;
 }
 
 /** Phase 11 step 3: a user's limits. */
@@ -150,8 +150,8 @@ export interface ApiClient extends Phase3Api, RegistryApi {
   setLimits(userId: string, limits: Partial<Limits>): Promise<Limits>;
   limitDefaults(): Promise<Limits>;
   setLimitDefaults(limits: Partial<Limits>): Promise<Limits>;
-  /** Step 2: the home hostnames the user's bots may list (the whole list). */
-  putHomeHosts(
+  /** Step 2: the internal hostnames the user's bots may list (the whole list). */
+  putInternalHosts(
     id: string,
     hostnames: string[],
   ): Promise<{ hostnames: string[] }>;
@@ -270,8 +270,8 @@ export function createApiClient(
         `/api/watch-timing/${encodeURIComponent(integration)}`,
         change,
       ),
-    putHomeHosts: (id, hostnames) =>
-      json("PUT", `/api/users/${encodeURIComponent(id)}/home-hosts`, {
+    putInternalHosts: (id, hostnames) =>
+      json("PUT", `/api/users/${encodeURIComponent(id)}/internal-hosts`, {
         hostnames,
       }),
     invites: () => json("GET", "/api/invites"),

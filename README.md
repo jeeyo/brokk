@@ -1,6 +1,6 @@
 # brokk
 
-A platform for personal agents ("bots") that runs on its owner's home
+A platform for personal agents ("bots") that runs on its owner's
 Kubernetes cluster. Bots read the owner's messages and calendar through
 integrations, post what matters to a phone-first web UI, and ask before
 doing anything that lasts.

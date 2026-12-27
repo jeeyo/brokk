@@ -1,4 +1,4 @@
-// Who may open what (Phase 7 addendum, "The home proxy", steps 2 to 5).
+// Who may open what (Phase 7 addendum, "The internal proxy", steps 2 to 5).
 // The hostname is checked here and never logged, spanned or counted: a
 // refused hostname can be chosen by a model and hold chat text.
 
@@ -16,7 +16,7 @@ export type Outcome =
   | "upstream_failed"
   | "too_many";
 
-export const HOME_PORT = 443;
+export const INTERNAL_PORT = 443;
 const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
 /** A CONNECT target `host:port`, or the refusal. */
@@ -29,7 +29,7 @@ export function parseTarget(
   const m = v6 ?? plain;
   if (!m?.[1] || !m[2]) return { refused: "bad_request" };
   const port = Number(m[2]);
-  if (port !== HOME_PORT) return { refused: "bad_port" };
+  if (port !== INTERNAL_PORT) return { refused: "bad_port" };
   const host = m[1].toLowerCase();
   if (v6 || isIP(host) !== 0) return { refused: "bad_request" };
   if (host.length > 253 || !host.split(".").every((l) => LABEL.test(l)))

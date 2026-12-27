@@ -1,4 +1,4 @@
-// Bots, their settings, tool grants and home access lists, and the
+// Bots, their settings, tool grants and internal access lists, and the
 // platform's own small state (Phase 3).
 import { sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";

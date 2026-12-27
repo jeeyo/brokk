@@ -119,8 +119,8 @@ describe.skipIf(!adminUrl)("Phase 7 sandboxes on PostgreSQL 17", () => {
       image: "brokk-sandbox:test",
       browserImage: "",
       claimsUrl: undefined,
-      homeDomain: "example.test",
-      homeProxyUrl: "http://brokk-home-proxy.example.test:3128",
+      internalDomain: "example.test",
+      internalProxyUrl: "http://brokk-sandbox-internal-proxy.example.test:3128",
       maxRunning: o.maxRunning ?? 2,
     };
     config = {
@@ -327,13 +327,15 @@ describe.skipIf(!adminUrl)("Phase 7 sandboxes on PostgreSQL 17", () => {
     // The sandbox was given the token and the settings, never logged.
     const sbx = [...fake.sandboxes.values()][0];
     expect(Object.keys(sbx?.env ?? {}).sort()).toEqual([
-      "BROKK_HOME_DOMAIN",
-      "BROKK_HOME_PROXY_TOKEN",
-      "BROKK_HOME_PROXY_URL",
+      "BROKK_INTERNAL_DOMAIN",
+      "BROKK_SANDBOX_INTERNAL_PROXY_TOKEN",
+      "BROKK_SANDBOX_INTERNAL_PROXY_URL",
       "BROKK_SCREEN_SIZE",
       "BROKK_VNC_PASSWORD",
     ]);
-    expect(sbx?.env["BROKK_HOME_PROXY_TOKEN"]).toMatch(/^[0-9a-f]{64}$/);
+    expect(sbx?.env["BROKK_SANDBOX_INTERNAL_PROXY_TOKEN"]).toMatch(
+      /^[0-9a-f]{64}$/,
+    );
   });
 
   it("a run that waits three times fails with sandbox_unavailable", async () => {
@@ -711,7 +713,7 @@ describe.skipIf(!adminUrl)("Phase 7 sandboxes on PostgreSQL 17", () => {
     expect(services.sandbox.config()).toEqual({
       enabled: true,
       screen: true,
-      homeDomain: "example.test",
+      internalDomain: "example.test",
       idleMinutes: 10,
     });
     const first = await services.sandbox.openView(b);
@@ -744,7 +746,7 @@ describe.skipIf(!adminUrl)("Phase 7 sandboxes on PostgreSQL 17", () => {
     expect(manager.vncPassword(b)).toBeUndefined();
   });
 
-  it("the home access editor refuses a wildcard, a port, a name outside example.test and a 21st entry", async () => {
+  it("the internal access editor refuses a wildcard, a port, a name outside example.test and a 21st entry", async () => {
     const b = await bot();
     for (const hostnames of [
       ["*.example.test"],
@@ -753,15 +755,15 @@ describe.skipIf(!adminUrl)("Phase 7 sandboxes on PostgreSQL 17", () => {
       Array.from({ length: 21 }, (_, i) => `h${i}.example.test`),
     ])
       await expect(
-        services.sandbox.putHomeAccess(b, { hostnames }),
+        services.sandbox.putInternalAccess(b, { hostnames }),
       ).rejects.toMatchObject({ code: "bad_input", field: "hostnames" });
     expect(
-      await services.sandbox.putHomeAccess(b, {
+      await services.sandbox.putInternalAccess(b, {
         hostnames: [" Home.Example.test "],
       }),
     ).toEqual({ hostnames: ["home.example.test"], allowed: null });
-    // The admin's bot: any hostname under the home domain (allowed null).
-    expect(await services.sandbox.getHomeAccess(b)).toEqual({
+    // The admin's bot: any hostname under the internal domain (allowed null).
+    expect(await services.sandbox.getInternalAccess(b)).toEqual({
       hostnames: ["home.example.test"],
       allowed: null,
     });
@@ -779,7 +781,7 @@ describe.skipIf(!adminUrl)("Phase 7 sandboxes on PostgreSQL 17", () => {
       code: "sandbox_disabled",
     });
     await expect(
-      services.sandbox.putHomeAccess(b, { hostnames: [] }),
+      services.sandbox.putInternalAccess(b, { hostnames: [] }),
     ).rejects.toMatchObject({ code: "sandbox_disabled" });
     expect(services.sandbox.config().enabled).toBe(false);
   });

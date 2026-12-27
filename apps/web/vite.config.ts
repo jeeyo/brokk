@@ -20,7 +20,7 @@ export default defineConfig({
     emptyOutDir: true,
     // One bundle of about 890 kB (React, Radix, the pages and, from Phase 6,
     // the A2UI renderer with Lit; about 260 kB gzipped), served by
-    // brokk-core on the home network. Not split.
+    // brokk-core on the internal network. Not split.
     chunkSizeWarningLimit: 1000,
   },
   server: {

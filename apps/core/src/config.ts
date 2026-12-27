@@ -412,8 +412,12 @@ export const featureParts: Readonly<Record<Feature, PartSpec>> = {
         ] as const
       ).map((name) => ({ name, required: false, check: isPositiveInt })),
       { name: "BROKK_SANDBOX_SEARCH_URL", required: false, check: isSearchUrl },
-      { name: "BROKK_HOME_DOMAIN", required: true, check: isDomain },
-      { name: "BROKK_HOME_PROXY_URL", required: true, check: isUrl },
+      { name: "BROKK_INTERNAL_DOMAIN", required: true, check: isDomain },
+      {
+        name: "BROKK_SANDBOX_INTERNAL_PROXY_URL",
+        required: true,
+        check: isUrl,
+      },
     ],
   },
   // Phase 13: watches. Needs `runs`.
@@ -703,8 +707,8 @@ export interface SandboxConfig {
   pageMaxChars: number;
   navTimeoutSeconds: number;
   shellOutputMaxChars: number;
-  homeDomain: string;
-  homeProxyUrl: string;
+  internalDomain: string;
+  internalProxyUrl: string;
 }
 
 export const SANDBOX_DEFAULTS = {
@@ -774,8 +778,8 @@ export function sandboxConfig(
       "BROKK_SHELL_OUTPUT_MAX_CHARS",
       d.shellOutputMaxChars,
     ),
-    homeDomain: s["BROKK_HOME_DOMAIN"] ?? "",
-    homeProxyUrl: s["BROKK_HOME_PROXY_URL"] ?? "",
+    internalDomain: s["BROKK_INTERNAL_DOMAIN"] ?? "",
+    internalProxyUrl: s["BROKK_SANDBOX_INTERNAL_PROXY_URL"] ?? "",
   };
 }
 

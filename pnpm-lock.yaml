@@ -165,28 +165,6 @@ importers:
         specifier: 2.3.0
         version: 2.3.0(effect@4.1.0)
 
-  apps/home-proxy:
-    dependencies:
-      '@brokk/telemetry':
-        specifier: workspace:*
-        version: link:../../packages/telemetry
-      postgres:
-        specifier: 4.1.1
-        version: 4.1.1
-    devDependencies:
-      '@brokk/db':
-        specifier: workspace:*
-        version: link:../../packages/db
-      '@opentelemetry/sdk-logs':
-        specifier: 3.1.1
-        version: 3.1.1(@opentelemetry/api@1.10.0)
-      '@opentelemetry/sdk-metrics':
-        specifier: 3.1.1
-        version: 3.1.1(@opentelemetry/api@1.10.0)
-      '@opentelemetry/sdk-trace':
-        specifier: 3.1.1
-        version: 3.1.1(@opentelemetry/api@1.10.0)
-
   apps/line:
     dependencies:
       '@brokk/db':
@@ -220,6 +198,28 @@ importers:
       '@brokk/telemetry':
         specifier: workspace:*
         version: link:../../packages/telemetry
+
+  apps/sandbox-internal-proxy:
+    dependencies:
+      '@brokk/telemetry':
+        specifier: workspace:*
+        version: link:../../packages/telemetry
+      postgres:
+        specifier: 4.1.1
+        version: 4.1.1
+    devDependencies:
+      '@brokk/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@opentelemetry/sdk-logs':
+        specifier: 3.1.1
+        version: 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-metrics':
+        specifier: 3.1.1
+        version: 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-trace':
+        specifier: 3.1.1
+        version: 3.1.1(@opentelemetry/api@1.10.0)
 
   apps/web:
     dependencies:

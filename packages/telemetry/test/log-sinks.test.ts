@@ -33,7 +33,7 @@ describe("log sinks", () => {
       "apps/core/src/main.ts",
       "apps/line/src/main.ts",
       "apps/caldav/src/main.ts",
-      "apps/home-proxy/src/main.ts",
+      "apps/sandbox-internal-proxy/src/main.ts",
       "apps/harness/src/start.ts",
       "packages/telemetry/src/logger.ts",
       "packages/db/src/index.ts",

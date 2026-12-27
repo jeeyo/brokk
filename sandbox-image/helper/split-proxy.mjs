@@ -4,10 +4,10 @@
 // https_proxy cannot say "only for one domain". So the browser and the shell
 // send everything here, on 127.0.0.1:3128, and this proxy splits it:
 //
-//   * CONNECT to a host that equals $BROKK_HOME_DOMAIN or ends with
-//     "." + it: forwarded to $BROKK_HOME_PROXY_URL as a CONNECT with
-//     Proxy-Authorization: Basic base64("sandbox:" + $BROKK_HOME_PROXY_TOKEN).
-//     The home proxy checks the token and the bot's list.
+//   * CONNECT to a host that equals $BROKK_INTERNAL_DOMAIN or ends with
+//     "." + it: forwarded to $BROKK_SANDBOX_INTERNAL_PROXY_URL as a CONNECT with
+//     Proxy-Authorization: Basic base64("sandbox:" + $BROKK_SANDBOX_INTERNAL_PROXY_TOKEN).
+//     The internal proxy checks the token and the bot's list.
 //   * Any other CONNECT, and plain http:// requests: opened directly, as the
 //     sandbox could anyway (its network policy is the rule).
 //
@@ -21,9 +21,9 @@ const LISTEN_HOST = "127.0.0.1";
 const LISTEN_PORT = Number(process.env.BROKK_SPLIT_PROXY_PORT ?? 3128);
 const HEAD_LIMIT = 16 * 1024;
 
-const homeDomain = (process.env.BROKK_HOME_DOMAIN ?? "").trim().toLowerCase();
-const token = process.env.BROKK_HOME_PROXY_TOKEN ?? "";
-const homeProxy = parseProxyUrl(process.env.BROKK_HOME_PROXY_URL ?? "");
+const internalDomain = (process.env.BROKK_INTERNAL_DOMAIN ?? "").trim().toLowerCase();
+const token = process.env.BROKK_SANDBOX_INTERNAL_PROXY_TOKEN ?? "";
+const internalProxy = parseProxyUrl(process.env.BROKK_SANDBOX_INTERNAL_PROXY_URL ?? "");
 
 function parseProxyUrl(value) {
   if (!value) return null;
@@ -45,7 +45,7 @@ export function parseTarget(target) {
   return { host: m[1].toLowerCase(), port };
 }
 
-export function isHomeHost(host, domain = homeDomain) {
+export function isInternalHost(host, domain = internalDomain) {
   if (!domain) return false;
   const h = host.toLowerCase().replace(/\.$/, "");
   return h === domain || h.endsWith("." + domain);
@@ -79,9 +79,9 @@ function connectDirect(client, head, target) {
   upstream.once("error", () => refuse(client, 502, "Bad Gateway"));
 }
 
-function connectHome(client, head, target) {
-  if (!homeProxy || !token) return refuse(client, 502, "Bad Gateway");
-  const upstream = net.connect(homeProxy.port, homeProxy.host);
+function connectInternal(client, head, target) {
+  if (!internalProxy || !token) return refuse(client, 502, "Bad Gateway");
+  const upstream = net.connect(internalProxy.port, internalProxy.host);
   const auth = Buffer.from(`sandbox:${token}`).toString("base64");
   let buffered = Buffer.alloc(0);
   let done = false;
@@ -103,7 +103,7 @@ function connectHome(client, head, target) {
     const status = m ? Number(m[1]) : 502;
     if (status !== 200) {
       upstream.destroy();
-      // Pass the home proxy's refusal on (407, 403, 429, 502), without a body.
+      // Pass the internal proxy's refusal on (407, 403, 429, 502), without a body.
       return refuse(client, m ? status : 502, m ? (m[2] ?? "Refused").replace(/[\r\n]/g, "") : "Bad Gateway");
     }
     const rest = buffered.subarray(end + 4);
@@ -174,7 +174,7 @@ export function createSplitProxy() {
     client.on("error", () => client.destroy());
     const target = parseTarget(req.url);
     if (!target) return refuse(client, 400, "Bad Request");
-    if (isHomeHost(target.host)) connectHome(client, head, target);
+    if (isInternalHost(target.host)) connectInternal(client, head, target);
     else connectDirect(client, head, target);
   });
   server.on("clientError", (_err, socket) => refuse(socket, 400, "Bad Request"));

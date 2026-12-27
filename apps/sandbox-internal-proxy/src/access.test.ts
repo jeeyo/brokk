@@ -50,13 +50,14 @@ describe("listed", () => {
 
 describe("settings", () => {
   const env = {
-    BROKK_HOME_PROXY_DATABASE_URL:
+    BROKK_SANDBOX_INTERNAL_PROXY_DATABASE_URL:
       "postgres://brokk_home_proxy:x@db.example.test/brokk",
-    BROKK_HOME_PROXY_UPSTREAM: "traefik.traefik.svc.cluster.local:443",
+    BROKK_SANDBOX_INTERNAL_PROXY_UPSTREAM:
+      "traefik.traefik.svc.cluster.local:443",
   };
   it("reads the defaults", () => {
     expect(loadSettings(env)).toEqual({
-      databaseUrl: env.BROKK_HOME_PROXY_DATABASE_URL,
+      databaseUrl: env.BROKK_SANDBOX_INTERNAL_PROXY_DATABASE_URL,
       upstream: { host: "traefik.traefik.svc.cluster.local", port: 443 },
       port: 3128,
       otlpEndpoint: undefined,
@@ -65,10 +66,10 @@ describe("settings", () => {
   it("names a missing or wrong setting", () => {
     expect(() => loadSettings({})).toThrow(SettingsError);
     expect(() =>
-      loadSettings({ ...env, BROKK_HOME_PROXY_UPSTREAM: "nope" }),
-    ).toThrow(/BROKK_HOME_PROXY_UPSTREAM/);
-    expect(() => loadSettings({ ...env, BROKK_HOME_PROXY_PORT: "0" })).toThrow(
-      /BROKK_HOME_PROXY_PORT/,
-    );
+      loadSettings({ ...env, BROKK_SANDBOX_INTERNAL_PROXY_UPSTREAM: "nope" }),
+    ).toThrow(/BROKK_SANDBOX_INTERNAL_PROXY_UPSTREAM/);
+    expect(() =>
+      loadSettings({ ...env, BROKK_SANDBOX_INTERNAL_PROXY_PORT: "0" }),
+    ).toThrow(/BROKK_SANDBOX_INTERNAL_PROXY_PORT/);
   });
 });

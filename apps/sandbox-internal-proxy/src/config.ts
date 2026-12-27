@@ -1,4 +1,4 @@
-// brokk-home-proxy's settings (Phase 7 addendum, "Settings"). A missing or
+// brokk-sandbox-internal-proxy's settings (Phase 7 addendum, "Settings"). A missing or
 // wrong required setting stops the process with exit code 64, naming it.
 
 export const EXIT_CONFIG = 64;
@@ -35,24 +35,34 @@ function port(v: string, name: string): number {
 }
 
 export function loadSettings(env: Env): Settings {
-  const db = value(env, "BROKK_HOME_PROXY_DATABASE_URL");
+  const db = value(env, "BROKK_SANDBOX_INTERNAL_PROXY_DATABASE_URL");
   if (!db)
-    throw new SettingsError("BROKK_HOME_PROXY_DATABASE_URL", "is not set");
+    throw new SettingsError(
+      "BROKK_SANDBOX_INTERNAL_PROXY_DATABASE_URL",
+      "is not set",
+    );
   try {
     const u = new URL(db);
     if (u.protocol !== "postgres:" && u.protocol !== "postgresql:")
       throw new Error();
   } catch {
     throw new SettingsError(
-      "BROKK_HOME_PROXY_DATABASE_URL",
+      "BROKK_SANDBOX_INTERNAL_PROXY_DATABASE_URL",
       "must be a postgres:// address",
     );
   }
-  const up = value(env, "BROKK_HOME_PROXY_UPSTREAM");
-  if (!up) throw new SettingsError("BROKK_HOME_PROXY_UPSTREAM", "is not set");
+  const up = value(env, "BROKK_SANDBOX_INTERNAL_PROXY_UPSTREAM");
+  if (!up)
+    throw new SettingsError(
+      "BROKK_SANDBOX_INTERNAL_PROXY_UPSTREAM",
+      "is not set",
+    );
   const m = /^([A-Za-z0-9.-]+):(\d+)$/.exec(up);
   if (!m?.[1] || !m[2])
-    throw new SettingsError("BROKK_HOME_PROXY_UPSTREAM", "must be host:port");
+    throw new SettingsError(
+      "BROKK_SANDBOX_INTERNAL_PROXY_UPSTREAM",
+      "must be host:port",
+    );
   const otlp = value(env, "OTEL_EXPORTER_OTLP_ENDPOINT");
   if (otlp) {
     try {
@@ -66,10 +76,13 @@ export function loadSettings(env: Env): Settings {
   }
   return {
     databaseUrl: db,
-    upstream: { host: m[1], port: port(m[2], "BROKK_HOME_PROXY_UPSTREAM") },
+    upstream: {
+      host: m[1],
+      port: port(m[2], "BROKK_SANDBOX_INTERNAL_PROXY_UPSTREAM"),
+    },
     port: port(
-      value(env, "BROKK_HOME_PROXY_PORT") ?? "3128",
-      "BROKK_HOME_PROXY_PORT",
+      value(env, "BROKK_SANDBOX_INTERNAL_PROXY_PORT") ?? "3128",
+      "BROKK_SANDBOX_INTERNAL_PROXY_PORT",
     ),
     otlpEndpoint: otlp,
   };

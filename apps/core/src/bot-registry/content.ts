@@ -1,6 +1,6 @@
 // What a published version holds, made from a bot (Phase 11 step 5): its
 // instructions, timers, triggers and needs. Never its conversation, memory,
-// files, settings or home access, nor anything that names the publisher's
+// files, settings or internal access, nor anything that names the publisher's
 // chats or people: a trigger's chat lists become a "which chats?" the
 // installer fills in.
 //

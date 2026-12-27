@@ -91,7 +91,7 @@ spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
 ---
-# The internet, DNS and brokk-home-proxy; never the home network directly.
+# The internet, DNS and brokk-sandbox-internal-proxy; never the internal network directly.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -110,7 +110,7 @@ spec:
               kubernetes.io/metadata.name: {{ .Release.Namespace }}
           podSelector:
             matchLabels:
-              app: {{ include "brokk.name" (list . "home-proxy") }}
+              app: {{ include "brokk.name" (list . "sandbox-internal-proxy") }}
       ports:
         - { protocol: TCP, port: 3128 }
 {{- end }}

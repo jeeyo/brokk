@@ -5,8 +5,8 @@ import {
   external,
   fakePort,
   harnessEnv,
-  homeProxyEnv,
-  homeProxyPort,
+  internalProxyEnv,
+  internalProxyPort,
   lineFakeEnv,
   lineFakeUrl,
   modelFakeEnv,
@@ -127,12 +127,12 @@ export default defineConfig({
           timeout: 30_000,
         },
         {
-          // Phase 7: the home proxy (needs pnpm build, apps/home-proxy/dist).
+          // Phase 7: the internal proxy (needs pnpm build, apps/sandbox-internal-proxy/dist).
           // Ready when its port listens: its /healthz asks the database
           // with its own account, which brokk-core's start-up step makes.
-          command: "node ../apps/home-proxy/dist/main.js",
-          port: homeProxyPort,
-          env: homeProxyEnv,
+          command: "node ../apps/sandbox-internal-proxy/dist/main.js",
+          port: internalProxyPort,
+          env: internalProxyEnv,
           reuseExistingServer: false,
           timeout: 30_000,
         },

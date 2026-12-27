@@ -111,7 +111,7 @@ export async function ensureRestrictedAccounts(
         `grant usage on sequence ${seqs.events}, ${seqs.heartbeats} to ${EVENT_SOURCE_ROLE}`,
       );
 
-      // Phase 7: the home proxy reads one view. The view runs with its
+      // Phase 7: the internal proxy reads one view. The view runs with its
       // owner's rights, so no right on sandboxes or bots is needed.
       const [view] = await tx<{ ok: boolean }[]>`
         select to_regclass('public.home_proxy_access') is not null as ok`;

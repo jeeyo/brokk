@@ -1,5 +1,5 @@
 // The sandbox manager (Phase 7 addendum, "The sandbox manager"). Starts a
-// bot's sandbox on first use, attaches its volume, makes the home proxy
+// bot's sandbox on first use, attaches its volume, makes the internal proxy
 // token and the VNC password, waits until the sandbox answers, and tells
 // the queue when it is ready. Every state is in the `sandboxes` table; only
 // the VNC password, the calls in progress and the last renewal are kept in
@@ -298,9 +298,9 @@ export class SandboxManager {
               claimName: claimName(botId),
               image: cfg.image,
               env: {
-                BROKK_HOME_DOMAIN: cfg.homeDomain,
-                BROKK_HOME_PROXY_URL: cfg.homeProxyUrl,
-                BROKK_HOME_PROXY_TOKEN: token,
+                BROKK_INTERNAL_DOMAIN: cfg.internalDomain,
+                BROKK_SANDBOX_INTERNAL_PROXY_URL: cfg.internalProxyUrl,
+                BROKK_SANDBOX_INTERNAL_PROXY_TOKEN: token,
                 BROKK_VNC_PASSWORD: this.passwords.get(botId) ?? "",
                 BROKK_SCREEN_SIZE: SCREEN_SIZE,
               },

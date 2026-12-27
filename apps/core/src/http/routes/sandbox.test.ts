@@ -27,15 +27,15 @@ function sandboxDouble() {
   return {
     config: vi.fn(() => ({
       enabled: true,
-      homeDomain: "example.test",
+      internalDomain: "example.test",
       idleMinutes: 10,
     })),
     get: vi.fn(),
     openView: vi.fn(),
     stop: vi.fn(),
     deleteDisk: vi.fn(),
-    getHomeAccess: vi.fn(),
-    putHomeAccess: vi.fn(),
+    getInternalAccess: vi.fn(),
+    putInternalAccess: vi.fn(),
     checkScreen: vi.fn(async () => undefined),
     openScreen: vi.fn(async (_botId: string, ws: WebSocket) => {
       await new Promise<void>((resolve) => {
@@ -166,12 +166,12 @@ describe("JSON routes", () => {
     });
     expect(view.statusCode).toBe(409);
     expect(view.json()).toEqual({ error: "sandbox_disabled" });
-    sandbox.putHomeAccess.mockRejectedValue(
+    sandbox.putInternalAccess.mockRejectedValue(
       new ServiceError("bad_input", "hostnames"),
     );
     const put = await app.inject({
       method: "PUT",
-      url: `/api/bots/${BOT}/home-access`,
+      url: `/api/bots/${BOT}/internal-access`,
       headers: { cookie: c, origin, "content-type": "application/json" },
       payload: JSON.stringify({ hostnames: ["*.example.test"] }),
     });

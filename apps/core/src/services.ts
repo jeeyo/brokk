@@ -757,7 +757,7 @@ export interface SandboxConfigView {
   enabled: boolean;
   /** False for plain pod sandboxes: no browser and no screen, only the shell. */
   screen: boolean;
-  homeDomain: string | null;
+  internalDomain: string | null;
   idleMinutes: number;
 }
 
@@ -779,11 +779,11 @@ export interface SandboxOpenView {
   vncPassword?: string;
 }
 
-export interface HomeAccessView {
+export interface InternalAccessView {
   hostnames: string[];
   /**
    * Phase 11 step 2: the hostnames this bot may list (its user's
-   * allowlist), or null for an admin's bot (any under the home domain).
+   * allowlist), or null for an admin's bot (any under the internal domain).
    */
   allowed: string[] | null;
 }
@@ -797,8 +797,8 @@ export interface SandboxService {
   openView(botId: string): Promise<SandboxOpenView>;
   stop(botId: string): Promise<{ status: SandboxStatus }>;
   deleteDisk(botId: string): Promise<void>;
-  getHomeAccess(botId: string): Promise<HomeAccessView>;
-  putHomeAccess(botId: string, input: unknown): Promise<HomeAccessView>;
+  getInternalAccess(botId: string): Promise<InternalAccessView>;
+  putInternalAccess(botId: string, input: unknown): Promise<InternalAccessView>;
   /** Before the upgrade: not_found, sandbox_disabled, or conflict when not ready. */
   checkScreen(botId: string): Promise<void>;
   /** After the upgrade. Never throws; resolves when both sides are closed. */

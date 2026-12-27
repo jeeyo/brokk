@@ -1,4 +1,4 @@
-// The home proxy server (Phase 7 addendum, "The home proxy"). Node's http
+// The internal proxy server (Phase 7 addendum, "The internal proxy"). Node's http
 // server, plain HTTP inside the cluster, plus GET /healthz. For each
 // CONNECT: port 443 only, a valid hostname, a token of a starting or ready
 // sandbox, a hostname on that bot's list; then one TCP connection to the
@@ -26,7 +26,7 @@ import {
 } from "./access.js";
 import type { ProxyInstruments } from "./instruments.js";
 
-const log = getLogger("home-proxy");
+const log = getLogger("sandbox-internal-proxy");
 
 export const MAX_PER_TOKEN = 32;
 export const IDLE_MS = 10 * 60_000;
@@ -42,7 +42,7 @@ const STATUS: Record<Exclude<Outcome, "allowed">, [number, string]> = {
   too_many: [429, "Too Many Requests"],
 };
 
-export interface HomeProxyOptions {
+export interface InternalProxyOptions {
   lookup: AccessLookup;
   upstream: { host: string; port: number };
   instruments?: ProxyInstruments;
@@ -54,7 +54,7 @@ export interface HomeProxyOptions {
   dial?: (host: string, port: number) => Duplex;
 }
 
-export interface HomeProxy {
+export interface InternalProxy {
   server: http.Server;
   open(): number;
   /** One CONNECT, as the server's "connect" event runs it (tests call it directly). */
@@ -74,7 +74,7 @@ function refuse(socket: Duplex, outcome: Exclude<Outcome, "allowed">): void {
   );
 }
 
-export function createHomeProxy(o: HomeProxyOptions): HomeProxy {
+export function createInternalProxy(o: InternalProxyOptions): InternalProxy {
   const perToken = new Map<string, number>();
   let openCount = 0;
   const idleMs = o.idleMs ?? IDLE_MS;
@@ -99,9 +99,12 @@ export function createHomeProxy(o: HomeProxyOptions): HomeProxy {
     client: Duplex,
     head: Buffer,
   ): Promise<void> => {
-    const span = getTracer("home-proxy").startSpan("proxy.connect", {
-      kind: SpanKind.SERVER,
-    });
+    const span = getTracer("sandbox-internal-proxy").startSpan(
+      "proxy.connect",
+      {
+        kind: SpanKind.SERVER,
+      },
+    );
     client.on("error", () => client.destroy());
     return handle(req, client, head, span);
   };

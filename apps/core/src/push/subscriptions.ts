@@ -17,7 +17,7 @@ const BLOCKED_SUFFIXES = [".local", ".internal", ".cluster.local", ".svc"];
  * True for an endpoint brokk-core may send to: `https:`, a host name that
  * is not an IP address, not `localhost` and not under `.local`,
  * `.internal`, `.cluster.local` or `.svc`. Keeps brokk-core from being
- * pointed at an address inside the home.
+ * pointed at an address on the internal network.
  */
 export function endpointAllowed(endpoint: string): boolean {
   if (endpoint.length > PUSH_ENDPOINT_MAX) return false;

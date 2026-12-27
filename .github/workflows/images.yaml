@@ -48,8 +48,8 @@ jobs:
             dockerfile: apps/harness/Dockerfile
           - name: caldav
             dockerfile: apps/caldav/Dockerfile
-          - name: home-proxy
-            dockerfile: apps/home-proxy/Dockerfile
+          - name: sandbox-internal-proxy
+            dockerfile: apps/sandbox-internal-proxy/Dockerfile
           - name: sandbox
             context: sandbox-image
             dockerfile: sandbox-image/Dockerfile

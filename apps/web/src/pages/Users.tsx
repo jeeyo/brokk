@@ -1,8 +1,8 @@
 // Phase 11: the admin's Users page, opened from the account sheet. Who uses
 // brokk (with their bots and today's runs at a glance), switching someone
 // off or deleting them, and invite links: one person each, valid 7 days,
-// shown once when made (brokk keeps only a hash of it). Step 2: the home
-// hostnames each user's bots may reach, when sandboxes have a home domain.
+// shown once when made (brokk keeps only a hash of it). Step 2: the internal
+// hostnames each user's bots may reach, when sandboxes have an internal domain.
 // Step 3: each user's limits and use, and the defaults new users get.
 
 import { CheckIcon, CopyIcon, LinkIcon, XIcon } from "lucide-react";
@@ -33,17 +33,17 @@ import { useLoad } from "../load";
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
- * The home hostnames opened to one user. Taking one off closes it to their
+ * The internal hostnames opened to one user. Taking one off closes it to their
  * bots at once (brokk also takes it off each bot's own list).
  */
-function HomeHosts({
+function InternalHosts({
   user,
-  homeDomain,
+  internalDomain,
 }: {
   user: UserRow;
-  homeDomain: string;
+  internalDomain: string;
 }) {
-  const [list, setList] = useState<string[]>(user.homeHosts ?? []);
+  const [list, setList] = useState<string[]>(user.internalHosts ?? []);
   const [text, setText] = useState("");
   const [problem, setProblem] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
@@ -52,7 +52,7 @@ function HomeHosts({
     setBusy(true);
     setProblem(undefined);
     try {
-      setList((await api.putHomeHosts(user.id, next)).hostnames);
+      setList((await api.putInternalHosts(user.id, next)).hostnames);
       return true;
     } catch {
       setProblem("Could not save the list.");
@@ -64,9 +64,9 @@ function HomeHosts({
 
   const add = async (e: FormEvent) => {
     e.preventDefault();
-    const p = hostnameProblem(text, homeDomain, list);
+    const p = hostnameProblem(text, internalDomain, list);
     if (p) return setProblem(p);
-    const host = normalizeHostname(text, homeDomain);
+    const host = normalizeHostname(text, internalDomain);
     if (host && (await save([...list, host]))) setText("");
   };
 
@@ -74,12 +74,12 @@ function HomeHosts({
     <div
       className="grid gap-2"
       role="group"
-      aria-label={`Home network for ${user.displayName}`}
+      aria-label={`Internal network for ${user.displayName}`}
     >
-      <span className="text-sm font-medium">Home network</span>
+      <span className="text-sm font-medium">Internal network</span>
       {list.length === 0 ? (
         <p className="m-0 text-sm text-muted-foreground">
-          None: their bots cannot reach any home address.
+          None: their bots cannot reach any internal address.
         </p>
       ) : (
         <ul className="m-0 grid list-none gap-1 p-0">
@@ -87,7 +87,7 @@ function HomeHosts({
             <li
               key={h}
               className="flex min-h-11 items-center gap-2 rounded-lg border pl-3"
-              data-testid="user-home-host"
+              data-testid="user-internal-host"
             >
               <span className="min-w-0 flex-1 font-mono text-sm wrap-anywhere">
                 {h}
@@ -111,13 +111,13 @@ function HomeHosts({
         onSubmit={(e) => void add(e)}
       >
         <Input
-          aria-label={`Home hostname to open to ${user.displayName}`}
+          aria-label={`Internal hostname to open to ${user.displayName}`}
           className="h-11 w-auto min-w-0 flex-1"
           inputMode="url"
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          placeholder={`home.${homeDomain}`}
+          placeholder={`app.${internalDomain}`}
           maxLength={253}
           value={text}
           onChange={(e) => {
@@ -265,11 +265,11 @@ function Defaults() {
 function UserItem({
   user,
   onChange,
-  homeDomain,
+  internalDomain,
 }: {
   user: UserRow;
   onChange: () => void;
-  homeDomain: string | undefined;
+  internalDomain: string | undefined;
 }) {
   const [busy, setBusy] = useState(false);
   const admin = user.role === "admin";
@@ -329,8 +329,8 @@ function UserItem({
         </div>
       )}
       <LimitsAndUse user={user} />
-      {!admin && homeDomain && (
-        <HomeHosts user={user} homeDomain={homeDomain} />
+      {!admin && internalDomain && (
+        <InternalHosts user={user} internalDomain={internalDomain} />
       )}
     </li>
   );
@@ -451,13 +451,15 @@ function Invites() {
 
 export function UsersPage() {
   const [state, reload] = useLoad(() => api.users(), []);
-  // The home domain, when sandboxes are on (else no home allowlists).
+  // The internal domain, when sandboxes are on (else no internal allowlists).
   const [config] = useLoad(
     () => sandboxApi.config().catch(() => undefined),
     [],
   );
-  const homeDomain =
-    config.kind === "ready" ? config.value?.homeDomain || undefined : undefined;
+  const internalDomain =
+    config.kind === "ready"
+      ? config.value?.internalDomain || undefined
+      : undefined;
   return (
     <div className="grid gap-6">
       <Section id="people" title="People">
@@ -469,7 +471,7 @@ export function UsersPage() {
                 key={u.id}
                 user={u}
                 onChange={reload}
-                homeDomain={homeDomain}
+                internalDomain={internalDomain}
               />
             ))}
           </ul>

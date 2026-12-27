@@ -651,7 +651,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Home proxy allowed and refused",
+      "title": "Internal proxy allowed and refused",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -720,7 +720,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (proxy_outcome) (increase(brokk_home_proxy_requests_total[1h]))",
+          "expr": "sum by (proxy_outcome) (increase(brokk_sandbox_internal_proxy_requests_total[1h]))",
           "legendFormat": "{{proxy_outcome}}",
           "refId": "A"
         },
@@ -729,7 +729,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(increase(brokk_home_proxy_requests_total{proxy_outcome!=\"allowed\"}[1h]))",
+          "expr": "sum(increase(brokk_sandbox_internal_proxy_requests_total{proxy_outcome!=\"allowed\"}[1h]))",
           "legendFormat": "refused",
           "refId": "B"
         }
@@ -744,7 +744,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Home proxy open connections",
+      "title": "Internal proxy open connections",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -797,7 +797,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(brokk_home_proxy_connections)",
+          "expr": "max(brokk_sandbox_internal_proxy_connections)",
           "legendFormat": "open",
           "refId": "A"
         },
@@ -806,7 +806,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(brokk_home_proxy_connection_duration_seconds_bucket[6h])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(brokk_sandbox_internal_proxy_connection_duration_seconds_bucket[6h])))",
           "legendFormat": "connection length p95 (s)",
           "refId": "B"
         }

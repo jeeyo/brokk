@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
-// The home access editor (Phase 11 step 2): an admin's bot types any
-// hostname under the home domain; another user's bot is offered only the
+// The internal access editor (Phase 11 step 2): an admin's bot types any
+// hostname under the internal domain; another user's bot is offered only the
 // hostnames the admin opened to its user, and sees no editor without any.
 
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
-import type { ApiHomeAccess } from "../api/sandbox";
-import { HomeAccessList } from "./HomeAccessList";
+import type { ApiInternalAccess } from "../api/sandbox";
+import { InternalAccessList } from "./InternalAccessList";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -16,7 +16,7 @@ import { HomeAccessList } from "./HomeAccessList";
 const cleanups: (() => void)[] = [];
 afterEach(() => cleanups.splice(0).forEach((c) => c()));
 
-async function draw(answer: ApiHomeAccess): Promise<HTMLElement> {
+async function draw(answer: ApiInternalAccess): Promise<HTMLElement> {
   const el = document.createElement("div");
   document.body.append(el);
   const root = createRoot(el);
@@ -25,21 +25,25 @@ async function draw(answer: ApiHomeAccess): Promise<HTMLElement> {
     el.remove();
   });
   const client = {
-    homeAccess: async () => answer,
-    putHomeAccess: async (_id: string, hostnames: string[]) => ({
+    internalAccess: async () => answer,
+    putInternalAccess: async (_id: string, hostnames: string[]) => ({
       ...answer,
       hostnames,
     }),
   };
   await act(async () => {
     root.render(
-      <HomeAccessList botId="b" homeDomain="example.test" client={client} />,
+      <InternalAccessList
+        botId="b"
+        internalDomain="example.test"
+        client={client}
+      />,
     );
   });
   return el;
 }
 
-describe("HomeAccessList", () => {
+describe("InternalAccessList", () => {
   it("lets an admin's bot type any hostname", async () => {
     const el = await draw({ hostnames: [], allowed: null });
     expect(el.querySelector("input")).not.toBeNull();
@@ -53,7 +57,7 @@ describe("HomeAccessList", () => {
     });
     expect(el.querySelector("input")).toBeNull();
     const offered = [
-      ...el.querySelectorAll('[data-testid="home-host-offered"]'),
+      ...el.querySelectorAll('[data-testid="internal-host-offered"]'),
     ].map((li) => li.textContent);
     expect(offered).toEqual(["photos.example.testAdd"]);
     expect(

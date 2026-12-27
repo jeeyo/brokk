@@ -1,4 +1,4 @@
-# Build context for apps/home-proxy/Dockerfile (BuildKit reads <Dockerfile>.dockerignore).
+# Build context for apps/sandbox-internal-proxy/Dockerfile (BuildKit reads <Dockerfile>.dockerignore).
 # Keep the entries the same as the root .dockerignore and
 # apps/core/Dockerfile.dockerignore.
 **/node_modules

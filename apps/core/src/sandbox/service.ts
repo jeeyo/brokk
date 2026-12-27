@@ -1,19 +1,19 @@
 // The SandboxService the Phase 7 routes call (phase-7-interfaces.md).
 
-import { homeHostsOf } from "../users/store.js";
+import { internalHostsOf } from "../users/store.js";
 import { BOT_FILE_MAX_BYTES, storeFile, uploadName } from "./files.js";
 import { getLogger } from "@brokk/telemetry";
 import type { SandboxConfig } from "../config.js";
 import { isoOrNull, isUuid, type Sql } from "../runs/sql.js";
 import {
   ServiceError,
-  type HomeAccessView,
+  type InternalAccessView,
   type SandboxService,
   type SandboxView,
   type ScreenSocket,
 } from "../services.js";
 import { claimName } from "./claims.js";
-import { normalizeHostnames } from "./home-access.js";
+import { normalizeHostnames } from "./internal-access.js";
 import type { SandboxManager } from "./manager.js";
 import type { ScreenRelay } from "./screen-relay.js";
 import { holdsSandboxGrant, sandboxRow } from "./state.js";
@@ -58,7 +58,7 @@ export function createSandboxService(d: SandboxServiceDeps): SandboxService {
     const [u] = await d.sql<{ user_id: string }[]>`
       select user_id from bots where id = ${botId(id)}`;
     if (!u) throw new ServiceError("not_found");
-    return homeHostsOf(d.sql as never, u.user_id);
+    return internalHostsOf(d.sql as never, u.user_id);
   }
 
   async function sandboxBot(id: string): Promise<void> {
@@ -92,7 +92,7 @@ export function createSandboxService(d: SandboxServiceDeps): SandboxService {
     config: () => ({
       enabled: on,
       screen: (d.config?.backend ?? "opensandbox") !== "pod",
-      homeDomain: d.config?.homeDomain ?? null,
+      internalDomain: d.config?.internalDomain ?? null,
       idleMinutes: d.config?.idleMinutes ?? d.idleMinutes ?? 10,
     }),
     async attach(id, rawName, bytes) {
@@ -135,11 +135,11 @@ export function createSandboxService(d: SandboxServiceDeps): SandboxService {
         throw new ServiceError("unavailable");
       }
     },
-    async getHomeAccess(id): Promise<HomeAccessView> {
+    async getInternalAccess(id): Promise<InternalAccessView> {
       const b = await bot(id);
       return { hostnames: b.home_access, allowed: await allowedFor(id) };
     },
-    async putHomeAccess(id, input): Promise<HomeAccessView> {
+    async putInternalAccess(id, input): Promise<InternalAccessView> {
       const { config } = need();
       await bot(id);
       const raw =
@@ -148,7 +148,7 @@ export function createSandboxService(d: SandboxServiceDeps): SandboxService {
           : undefined;
       if (!raw || Object.keys(raw).some((k) => k !== "hostnames"))
         throw new ServiceError("bad_input", "hostnames");
-      const list = normalizeHostnames(raw["hostnames"], config.homeDomain);
+      const list = normalizeHostnames(raw["hostnames"], config.internalDomain);
       if (!list) throw new ServiceError("bad_input", "hostnames");
       // Phase 11: another user's bot may list only its user's allowlist.
       const allowed = await allowedFor(id);
@@ -158,7 +158,7 @@ export function createSandboxService(d: SandboxServiceDeps): SandboxService {
         update bots set home_access = ${list}::text[], updated_at = now()
         where id = ${id} returning home_access`;
       if (!rows[0]) throw new ServiceError("not_found");
-      log.info("sandbox.home_access_changed", {
+      log.info("sandbox.internal_access_changed", {
         "bot.id": id,
         count: list.length,
       });

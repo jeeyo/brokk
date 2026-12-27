@@ -1,4 +1,4 @@
-// The home proxy against the real view on PostgreSQL 17 (migration 0008):
+// The internal proxy against the real view on PostgreSQL 17 (migration 0008):
 // a running sandbox's token for a listed hostname is accepted, a stopped
 // sandbox's token is refused (407), and a saved list change applies to the
 // next CONNECT. The proxy reads through a role made for this test file with
@@ -12,7 +12,7 @@ import { runMigrations } from "@brokk/db";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { dbLookup, hashToken } from "./access.js";
-import { createHomeProxy } from "./proxy.js";
+import { createInternalProxy } from "./proxy.js";
 import {
   TOKEN,
   OTHER_TOKEN,
@@ -23,7 +23,7 @@ import {
 
 const adminUrl = process.env["BROKK_TEST_DATABASE_URL"] ?? "";
 
-describe.skipIf(!adminUrl)("home proxy on PostgreSQL 17", () => {
+describe.skipIf(!adminUrl)("internal proxy on PostgreSQL 17", () => {
   const suffix = randomBytes(4).toString("hex");
   const database = `brokk_hp_test_${suffix}`;
   const role = `home_proxy_db_test_${suffix}`;
@@ -67,7 +67,7 @@ describe.skipIf(!adminUrl)("home proxy on PostgreSQL 17", () => {
   });
 
   async function connect(target: string, token: string) {
-    const proxy = createHomeProxy({
+    const proxy = createInternalProxy({
       lookup: dbLookup(reader),
       upstream: { host: "traefik.example.test", port: 443 },
       dial: echoDial().dial,

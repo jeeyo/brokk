@@ -1,9 +1,9 @@
 {
-  "name": "@brokk/home-proxy",
+  "name": "@brokk/sandbox-internal-proxy",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "brokk-home-proxy: opens a connection to a home hostname for a sandbox only when the sandbox's token belongs to a running sandbox and the hostname is on its bot's list.",
+  "description": "brokk-sandbox-internal-proxy: opens a connection to an internal hostname for a sandbox only when the sandbox's token belongs to a running sandbox and the hostname is on its bot's list.",
   "main": "./dist/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

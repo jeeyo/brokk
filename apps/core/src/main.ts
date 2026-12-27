@@ -469,8 +469,8 @@ async function main(): Promise<void> {
       ...(services
         ? { removeBot: (botId: string) => services.bots.remove(botId) }
         : {}),
-      // Step 2: home allowlists exist with sandboxes and a home domain.
-      homeDomain: sandboxConfig(config)?.homeDomain || undefined,
+      // Step 2: internal allowlists exist with sandboxes and an internal domain.
+      internalDomain: sandboxConfig(config)?.internalDomain || undefined,
     },
     ...(services ? { services } : {}),
     ...(testClock

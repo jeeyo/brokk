@@ -1,7 +1,7 @@
 // The "Sandbox" card on a bot's page (Phase 7): the tool grants that need a
 // sandbox (browser, shell), and for a bot holding one: the sandbox's state,
 // when it was last used, its disk (the volume claim), the runs waiting for
-// it, "Open screen", "Stop now", "Delete sandbox disk", and the home access
+// it, "Open screen", "Stop now", "Delete sandbox disk", and the internal access
 // list. With sandboxes switched off it says so and offers no switch.
 
 import { useCallback, useEffect, useState } from "react";
@@ -36,7 +36,7 @@ import {
 } from "../api/sandbox";
 import { formatDateTime, label } from "../format";
 import { SwitchField } from "./Field";
-import { HomeAccessList } from "./HomeAccessList";
+import { InternalAccessList } from "./InternalAccessList";
 import { displayName } from "../integrations";
 import { useNavigate } from "./Link";
 import { Problem } from "./Notice";
@@ -73,7 +73,7 @@ export function SandboxCard({
           setConfig({
             enabled: false,
             screen: false,
-            homeDomain: null,
+            internalDomain: null,
             idleMinutes: 10,
           });
       },
@@ -218,8 +218,11 @@ export function SandboxCard({
                   }}
                 />
               </div>
-              {config.homeDomain && (
-                <HomeAccessList botId={bot.id} homeDomain={config.homeDomain} />
+              {config.internalDomain && (
+                <InternalAccessList
+                  botId={bot.id}
+                  internalDomain={config.internalDomain}
+                />
               )}
             </>
           )}

@@ -18,7 +18,7 @@ export type MetricKind = "counter" | "histogram" | "gauge";
 
 /** The brokk process that defines the metric (its `job` in Prometheus). */
 export type MetricProcess =
-  "core" | "line" | "caldav" | "home-proxy" | "decision";
+  "core" | "line" | "caldav" | "sandbox-internal-proxy" | "decision";
 
 /** Units brokk declares on instruments (UCUM, as OpenTelemetry uses). */
 export type MetricUnit = "ms" | "s" | "By";
@@ -41,7 +41,7 @@ export const SERVICE_NAMES: Readonly<Record<MetricProcess, string>> = {
   core: "brokk-core",
   line: "brokk-line",
   caldav: "brokk-caldav",
-  "home-proxy": "brokk-home-proxy",
+  "sandbox-internal-proxy": "brokk-sandbox-internal-proxy",
   decision: "brokk-decision",
 };
 
@@ -530,25 +530,25 @@ export const METRICS: readonly Metric[] = [
     phase: 7,
   },
   {
-    name: "brokk.home_proxy.requests",
+    name: "brokk.sandbox_internal_proxy.requests",
     kind: "counter",
     attributes: ["proxy.outcome"],
-    process: "home-proxy",
+    process: "sandbox-internal-proxy",
     phase: 7,
   },
   {
-    name: "brokk.home_proxy.connections",
+    name: "brokk.sandbox_internal_proxy.connections",
     kind: "gauge",
     attributes: [],
-    process: "home-proxy",
+    process: "sandbox-internal-proxy",
     phase: 7,
   },
   {
-    name: "brokk.home_proxy.connection.duration",
+    name: "brokk.sandbox_internal_proxy.connection.duration",
     kind: "histogram",
     unit: "s",
     attributes: [],
-    process: "home-proxy",
+    process: "sandbox-internal-proxy",
     phase: 7,
   },
   // Phase 8

@@ -19,7 +19,7 @@ import type {
   ViewSummary,
   FeedItemView,
   GrantView,
-  HomeAccessView,
+  InternalAccessView,
   LineChatChoice,
   SandboxConfigView,
   SandboxOpenView,
@@ -101,7 +101,7 @@ export type { SandboxStatus };
 export type ApiSandboxConfig = SandboxConfigView;
 export type ApiSandbox = SandboxView;
 export type ApiSandboxOpenView = SandboxOpenView;
-export type ApiHomeAccess = HomeAccessView;
+export type ApiInternalAccess = InternalAccessView;
 export type ApiPushTest = PushTestResult;
 export interface ApiPushKey {
   publicKey: string;

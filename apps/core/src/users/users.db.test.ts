@@ -73,11 +73,11 @@ describe.skipIf(!adminUrl)("two users on PostgreSQL 17", () => {
       integrations: () => [],
       instruments: noRunInstruments,
       bus: new RunEventBus(),
-      // Only the home access list is used: its save checks the home domain.
+      // Only the internal access list is used: its save checks the internal domain.
       sandboxService: createSandboxService({
         sql: core.sql,
         manager: {} as never,
-        config: { homeDomain: HOME } as never,
+        config: { internalDomain: HOME } as never,
       }),
     });
     app = buildServer({
@@ -93,7 +93,7 @@ describe.skipIf(!adminUrl)("two users on PostgreSQL 17", () => {
         sessionKey: testConfig.sessionKey,
         login: "password",
         removeBot: (id) => services.bots.remove(id),
-        homeDomain: HOME,
+        internalDomain: HOME,
       },
     });
     const now = new Date();
@@ -242,12 +242,14 @@ describe.skipIf(!adminUrl)("two users on PostgreSQL 17", () => {
     ).toBe(404);
   });
 
-  it("lets a user's bots reach only the home hostnames the admin opened to them (step 2)", async () => {
+  it("lets a user's bots reach only the internal hostnames the admin opened to them (step 2)", async () => {
     const access = (cookie: string, bot: string, hostnames?: string[]) =>
       hostnames === undefined
-        ? call(cookie, "GET", `/api/bots/${bot}/home-access`)
-        : call(cookie, "PUT", `/api/bots/${bot}/home-access`, { hostnames });
-    // Nothing opened yet: no home hostname for the user's bot.
+        ? call(cookie, "GET", `/api/bots/${bot}/internal-access`)
+        : call(cookie, "PUT", `/api/bots/${bot}/internal-access`, {
+            hostnames,
+          });
+    // Nothing opened yet: no internal hostname for the user's bot.
     expect((await access(beeCookie, beeBotId)).json()).toEqual({
       hostnames: [],
       allowed: [],
@@ -255,12 +257,12 @@ describe.skipIf(!adminUrl)("two users on PostgreSQL 17", () => {
     expect(
       (await access(beeCookie, beeBotId, [`nas.${HOME}`])).statusCode,
     ).toBe(400);
-    // The admin's own bots may list any home hostname.
+    // The admin's own bots may list any internal hostname.
     const own = await access(adminCookie, ownerBotId, [`ha.${HOME}`]);
     expect(own.json()).toEqual({ hostnames: [`ha.${HOME}`], allowed: null });
 
     // Only the admin sets allowlists, and not their own.
-    const path = `/api/users/${beeId}/home-hosts`;
+    const path = `/api/users/${beeId}/internal-hosts`;
     expect(
       (await call(beeCookie, "PUT", path, { hostnames: [`nas.${HOME}`] }))
         .statusCode,
@@ -270,7 +272,7 @@ describe.skipIf(!adminUrl)("two users on PostgreSQL 17", () => {
         await call(
           adminCookie,
           "PUT",
-          `/api/users/${FIRST_ADMIN_ID}/home-hosts`,
+          `/api/users/${FIRST_ADMIN_ID}/internal-hosts`,
           {
             hostnames: [],
           },
@@ -315,8 +317,8 @@ describe.skipIf(!adminUrl)("two users on PostgreSQL 17", () => {
     const users = await call(adminCookie, "GET", "/api/users");
     expect(
       users
-        .json<{ username: string; homeHosts: string[] | null }[]>()
-        .map((u) => [u.username, u.homeHosts]),
+        .json<{ username: string; internalHosts: string[] | null }[]>()
+        .map((u) => [u.username, u.internalHosts]),
     ).toEqual([
       ["owner", null],
       ["bee", [`photos.${HOME}`]],

@@ -21,7 +21,7 @@
 // requests, one file each under routes/. Their bodies are in api-types.ts.
 // Phase 6 adds views and push (routes/views.ts, routes/push.ts), and
 // serves /sw.js with `Service-Worker-Allowed: /`. Phase 7 adds sandboxes and
-// home access (routes/sandbox.ts) and the screen's WebSocket upgrade, which
+// internal access (routes/sandbox.ts) and the screen's WebSocket upgrade, which
 // is handled on the HTTP server's `upgrade` event with the same Origin and
 // session checks.
 

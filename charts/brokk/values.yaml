@@ -205,9 +205,9 @@ sandbox:
   maxRunning: 2
   idleMinutes: 10
   # A bot may reach hosts under this domain that are on its own list,
-  # through brokk-home-proxy, which connects to homeProxy.upstream only.
-  homeDomain: ""
-  homeProxy:
+  # through brokk-sandbox-internal-proxy, which connects to internalProxy.upstream only.
+  internalDomain: ""
+  internalProxy:
     image: {}
     extraEnv: []
     # Your ingress controller, e.g. traefik.traefik.svc.cluster.local:443.

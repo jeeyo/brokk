@@ -1,14 +1,14 @@
 // Sandbox calls (Phase 7): the sandbox settings, a bot's sandbox, opening
 // remote view (which starts the sandbox and, once it is ready, answers this
-// start's VNC password, never stored), stop, deleting its disk, the home
+// start's VNC password, never stored), stop, deleting its disk, the internal
 // access list, and the screen's WebSocket address.
 //
-// Also the home access rule, the same as the server's
-// (apps/core/src/sandbox/home-access.ts), so the editor can say what is
+// Also the internal access rule, the same as the server's
+// (apps/core/src/sandbox/internal-access.ts), so the editor can say what is
 // wrong before saving. The server's check is the one that counts.
 
 import type {
-  ApiHomeAccess,
+  ApiInternalAccess,
   ApiSandbox,
   ApiSandboxConfig,
   ApiSandboxOpenView,
@@ -17,7 +17,7 @@ import type {
 import { ApiError, UnauthorizedError } from "./client";
 
 export type {
-  ApiHomeAccess,
+  ApiInternalAccess,
   ApiSandbox,
   ApiSandboxConfig,
   ApiSandboxOpenView,
@@ -35,8 +35,11 @@ export interface SandboxApi {
   openView(botId: string): Promise<ApiSandboxOpenView>;
   stop(botId: string): Promise<{ status: SandboxStatus }>;
   deleteDisk(botId: string): Promise<void>;
-  homeAccess(botId: string): Promise<ApiHomeAccess>;
-  putHomeAccess(botId: string, hostnames: string[]): Promise<ApiHomeAccess>;
+  internalAccess(botId: string): Promise<ApiInternalAccess>;
+  putInternalAccess(
+    botId: string,
+    hostnames: string[],
+  ): Promise<ApiInternalAccess>;
 }
 
 export interface AttachedFile {
@@ -107,9 +110,9 @@ export function createSandboxApi(
     openView: (botId) => call("POST", `${bot(botId)}/sandbox/view`),
     stop: (botId) => call("POST", `${bot(botId)}/sandbox/stop`),
     deleteDisk: (botId) => call("DELETE", `${bot(botId)}/sandbox/disk`),
-    homeAccess: (botId) => call("GET", `${bot(botId)}/home-access`),
-    putHomeAccess: (botId, hostnames) =>
-      call("PUT", `${bot(botId)}/home-access`, { hostnames }),
+    internalAccess: (botId) => call("GET", `${bot(botId)}/internal-access`),
+    putInternalAccess: (botId, hostnames) =>
+      call("PUT", `${bot(botId)}/internal-access`, { hostnames }),
   };
 }
 
@@ -161,12 +164,12 @@ export const claimStateLabels: Readonly<Record<string, string>> = {
 export const SANDBOX_TOOL_GRANTS = ["browser", "shell"] as const;
 export type SandboxToolGrant = (typeof SANDBOX_TOOL_GRANTS)[number];
 
-export const HOME_ACCESS_MAX = 20;
+export const INTERNAL_ACCESS_MAX = 20;
 
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 /**
- * A home hostname as the server stores it (lower-cased, trimmed), or null
+ * An internal hostname as the server stores it (lower-cased, trimmed), or null
  * when it is not one: it must be `domain` or end with "." + `domain`, with
  * labels of letters, digits and hyphens (1 to 63 each, not starting or
  * ending with a hyphen), 253 characters in all, and no wildcard, port, path
@@ -194,8 +197,8 @@ export function hostnameProblem(
   if (/\//.test(raw)) return "Give the hostname only, without a path.";
   if (!host) return `Use a hostname under ${domain}.`;
   if (list.includes(host)) return "That hostname is already on the list.";
-  if (list.length >= HOME_ACCESS_MAX)
-    return `At most ${HOME_ACCESS_MAX} hostnames.`;
+  if (list.length >= INTERNAL_ACCESS_MAX)
+    return `At most ${INTERNAL_ACCESS_MAX} hostnames.`;
   return undefined;
 }
 

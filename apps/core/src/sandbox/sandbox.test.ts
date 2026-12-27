@@ -1,4 +1,4 @@
-// Phase 7 checks that need no database: the home access rule, the helper's
+// Phase 7 checks that need no database: the internal access rule, the helper's
 // output, the claim calls, the fake backend against the sandbox fake in
 // process, the settings, and the tool definitions.
 import { describe, expect, it } from "vitest";
@@ -11,15 +11,15 @@ import { helperCommand, READY_COMMAND } from "./backend.js";
 import { claimBody, claimName, createClaimsClient } from "./claims.js";
 import { createFakeBackend } from "./fake-backend.js";
 import {
-  HOME_ACCESS_MAX,
+  INTERNAL_ACCESS_MAX,
   normalizeHostname,
   normalizeHostnames,
-} from "./home-access.js";
+} from "./internal-access.js";
 import { helperResult } from "./tool-call.js";
 
 const D = "example.test";
 
-describe("home access list", () => {
+describe("internal access list", () => {
   it("accepts the domain and names under it, lower-cased and trimmed", () => {
     expect(normalizeHostname(" Home.Example.TEST ", D)).toBe(
       "home.example.test",
@@ -48,7 +48,7 @@ describe("home access list", () => {
 
   it("refuses a 21st entry and removes duplicates", () => {
     const twenty = Array.from(
-      { length: HOME_ACCESS_MAX },
+      { length: INTERNAL_ACCESS_MAX },
       (_, i) => `h${i}.example.test`,
     );
     expect(normalizeHostnames(twenty, D)).toHaveLength(20);
@@ -155,7 +155,7 @@ describe("fake backend against the sandbox fake", () => {
       claimName: "bot-b1",
       image: "brokk-sandbox:test",
       browserImage: "",
-      env: { BROKK_HOME_PROXY_TOKEN: "t" },
+      env: { BROKK_SANDBOX_INTERNAL_PROXY_TOKEN: "t" },
       cpu: "1",
       memory: "2Gi",
       timeoutSeconds: 60,
@@ -227,9 +227,9 @@ describe("settings", () => {
     BROKK_FEATURES: "sandbox",
     BROKK_SANDBOX_IMAGE:
       "ghcr.io/example/brokk-sandbox:sha-1@sha256:" + "0".repeat(64),
-    BROKK_HOME_DOMAIN: "example.test",
-    BROKK_HOME_PROXY_URL:
-      "http://brokk-home-proxy.brokk.svc.cluster.local:3128",
+    BROKK_INTERNAL_DOMAIN: "example.test",
+    BROKK_SANDBOX_INTERNAL_PROXY_URL:
+      "http://brokk-sandbox-internal-proxy.brokk.svc.cluster.local:3128",
   };
 
   it("starts without any sandbox setting when sandbox is off", () => {
@@ -253,7 +253,7 @@ describe("settings", () => {
     expect(() =>
       loadConfig({ ...base, ...sandbox, BROKK_SANDBOX_BACKEND: "kube" }),
     ).toThrow(ConfigError);
-    const { BROKK_HOME_DOMAIN: _d, ...noDomain } = sandbox;
+    const { BROKK_INTERNAL_DOMAIN: _d, ...noDomain } = sandbox;
     expect(() =>
       loadConfig({
         ...base,
@@ -261,7 +261,7 @@ describe("settings", () => {
         BROKK_SANDBOX_BACKEND: "fake",
         BROKK_SANDBOX_FAKE_URL: "http://f.example.test",
       }),
-    ).toThrow(/BROKK_HOME_DOMAIN/);
+    ).toThrow(/BROKK_INTERNAL_DOMAIN/);
   });
 
   it("has the addendum's defaults", () => {
@@ -291,7 +291,7 @@ describe("settings", () => {
       pageMaxChars: 40_000,
       navTimeoutSeconds: 30,
       shellOutputMaxChars: 20_000,
-      homeDomain: "example.test",
+      internalDomain: "example.test",
     });
     expect(c?.claimsUrl).toBeUndefined();
   });

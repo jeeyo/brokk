@@ -130,12 +130,12 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: home-proxy
+  name: sandbox-internal-proxy
   namespace: {{ .Release.Namespace }}
 spec:
   podSelector:
     matchLabels:
-      app: {{ include "brokk.name" (list . "home-proxy") }}
+      app: {{ include "brokk.name" (list . "sandbox-internal-proxy") }}
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
@@ -146,7 +146,7 @@ spec:
         - { protocol: TCP, port: 3128 }
   egress:
     {{- include "brokk.egressDatabase" . | nindent 4 }}
-    {{- include "brokk.egressTo" (list . "ingressController" "brokk-home-proxy" (int $ports.ingressControllerTls)) | nindent 4 }}
+    {{- include "brokk.egressTo" (list . "ingressController" "brokk-sandbox-internal-proxy" (int $ports.ingressControllerTls)) | nindent 4 }}
     {{- include "brokk.egressTelemetry" . | nindent 4 }}
 {{- end }}
 {{- if .Values.freshrss.enabled }}
@@ -229,7 +229,7 @@ spec:
     {{- include "brokk.component" (list . "from" "freshrss" 5432) | nindent 4 }}
     {{- end }}
     {{- if .Values.sandbox.enabled }}
-    {{- include "brokk.component" (list . "from" "home-proxy" 5432) | nindent 4 }}
+    {{- include "brokk.component" (list . "from" "sandbox-internal-proxy" 5432) | nindent 4 }}
     {{- end }}
     {{- if gt (int .Values.postgresql.instances) 1 }}
     # Replication between instances.

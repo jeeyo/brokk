@@ -141,14 +141,14 @@ describe("origin.ts", () => {
     expect(originAllows("checkpoint", "read_line_chats_active")).toBe(false);
   });
 
-  it("lists no tool, in any origin, that writes a tool grant or a home access list (Phase 7), and only the owner's integration_access card (Phase 9)", () => {
+  it("lists no tool, in any origin, that writes a tool grant or an internal access list (Phase 7), and only the owner's integration_access card (Phase 9)", () => {
     // Phase 9: integration_access is the one exception, and only in an
     // owner conversation: it stores a card the owner confirms. Tool grants
-    // (browser, shell) and home access stay out of every tool.
+    // (browser, shell) and internal access stay out of every tool.
     const every = new Set(ORIGINS.flatMap((o) => [...ORIGIN_TOOLS[o]]));
     for (const t of every) {
       if (t === "integration_access") continue;
-      expect(t).not.toMatch(/grant|home|access|hostname|permission/);
+      expect(t).not.toMatch(/grant|home|internal|access|hostname|permission/);
     }
     for (const o of ORIGINS)
       expect(originAllows(o, "integration_access")).toBe(o === "owner");
@@ -160,7 +160,7 @@ describe("origin.ts", () => {
       const props = Object.keys(tool.inputSchema.properties);
       for (const p of props)
         expect(`${tool.name}.${p}`).not.toMatch(
-          /grant|homeAccess|home_access|hostnames|toolGrants/i,
+          /grant|internalAccess|home_access|hostnames|toolGrants/i,
         );
     }
   });

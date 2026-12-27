@@ -21,7 +21,7 @@ const INPUT: SandboxCreate = {
   botId: BOT,
   claimName: `bot-${BOT}`,
   image: "ghcr.io/x/brokk-sandbox-pod@sha256:abc",
-  env: { BROKK_HOME_PROXY_TOKEN: "secret-token" },
+  env: { BROKK_SANDBOX_INTERNAL_PROXY_TOKEN: "secret-token" },
   cpu: "1",
   memory: "2Gi",
   timeoutSeconds: 3600,

@@ -52,7 +52,7 @@ export type ClaimState = (typeof CLAIM_STATES)[number];
 export const TOOL_GRANTS = ["browser", "shell"] as const;
 export type ToolGrant = (typeof TOOL_GRANTS)[number];
 
-/** The name of the view the home proxy reads. */
+/** The name of the view the internal proxy reads. */
 export const HOME_PROXY_VIEW = "home_proxy_access";
 
 export const sandboxes = pgTable(
@@ -71,7 +71,7 @@ export const sandboxes = pgTable(
     status: text("status").$type<SandboxStatus>().notNull(),
     /** The sandbox system's id while one exists. */
     backendId: text("backend_id"),
-    /** SHA-256 of the home proxy token; set at start, cleared at stop. */
+    /** SHA-256 of the internal proxy token; set at start, cleared at stop. */
     tokenHash: bytea("token_hash").unique("sandboxes_token_hash_key"),
     viewSince: timestamptz("view_since"),
     viewSeenAt: timestamptz("view_seen_at"),

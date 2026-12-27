@@ -5,7 +5,7 @@
 # commands arrive through the Kubernetes exec call).
 #
 # Settings (environment, given by brokk-core; never printed):
-#   BROKK_HOME_DOMAIN, BROKK_HOME_PROXY_URL, BROKK_HOME_PROXY_TOKEN  split proxy
+#   BROKK_INTERNAL_DOMAIN, BROKK_SANDBOX_INTERNAL_PROXY_URL, BROKK_SANDBOX_INTERNAL_PROXY_TOKEN  split proxy
 set -euo pipefail
 
 DATA=/home/desktop/data

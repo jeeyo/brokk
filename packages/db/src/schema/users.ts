@@ -88,9 +88,9 @@ export const invites = pgTable("invites", {
 });
 
 /**
- * Phase 11 step 2: the home hostnames the admin opens to a user. That
- * user's bots may list only these for the home proxy (the admin's own bots
- * any hostname under the home domain); the proxy's view drops the rest.
+ * Phase 11 step 2: the internal hostnames the admin opens to a user. That
+ * user's bots may list only these for the internal proxy (the admin's own bots
+ * any hostname under the internal domain); the proxy's view drops the rest.
  */
 export const userHomeHosts = pgTable(
   "user_home_hosts",

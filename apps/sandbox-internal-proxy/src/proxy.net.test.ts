@@ -1,7 +1,7 @@
-// The home proxy over real sockets: its HTTP server on a local port, a
+// The internal proxy over real sockets: its HTTP server on a local port, a
 // local TLS server with a self-signed certificate as the upstream, and a
 // client that sends CONNECT and then speaks TLS through the tunnel with the
-// home hostname as SNI (Phase 7 addendum, "Test fakes").
+// internal hostname as SNI (Phase 7 addendum, "Test fakes").
 //
 // Needs local ports and `openssl`; skipped, with a notice, where either is
 // missing (the lanes' sandbox blocks ports; the coordinator runs it).
@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as tls from "node:tls";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createHomeProxy } from "./proxy.js";
+import { createInternalProxy } from "./proxy.js";
 import { BOT, TOKEN, basic, memoryLookup } from "./test-support.js";
 
 function canListen(): boolean {
@@ -30,7 +30,7 @@ function canListen(): boolean {
 const enabled = canListen();
 if (!enabled)
   process.stderr.write(
-    "@brokk/home-proxy: no local ports or no openssl; the socket test is skipped.\n",
+    "@brokk/sandbox-internal-proxy: no local ports or no openssl; the socket test is skipped.\n",
   );
 
 function listen(server: net.Server): Promise<number> {
@@ -41,7 +41,7 @@ function listen(server: net.Server): Promise<number> {
   );
 }
 
-describe.skipIf(!enabled)("home proxy over sockets", () => {
+describe.skipIf(!enabled)("internal proxy over sockets", () => {
   let upstream: tls.Server;
   let proxyServer: net.Server;
   let proxyPort = 0;
@@ -80,7 +80,7 @@ describe.skipIf(!enabled)("home proxy over sockets", () => {
       },
     );
     const upPort = await listen(upstream);
-    const proxy = createHomeProxy({
+    const proxy = createInternalProxy({
       lookup: memoryLookup({
         [TOKEN]: { botId: BOT, hostnames: ["home.example.test"] },
       }),

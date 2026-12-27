@@ -1,14 +1,14 @@
-// Sandboxes, remote view and home access (Phase 7), for the owner only.
+// Sandboxes, remote view and internal access (Phase 7), for the owner only.
 //
-//   GET    /api/sandbox/config               { enabled, homeDomain, idleMinutes }
+//   GET    /api/sandbox/config               { enabled, internalDomain, idleMinutes }
 //   GET    /api/bots/{id}/sandbox            the bot's sandbox; 404 without a sandbox grant
 //   POST   /api/bots/{id}/sandbox/view       starts it if needed: { status } or
 //                                            { status: "ready", vncPassword }
 //   GET    /api/bots/{id}/sandbox/screen     WebSocket upgrade: the screen relay
 //   POST   /api/bots/{id}/sandbox/stop       { status }
 //   DELETE /api/bots/{id}/sandbox/disk       204; stops it and deletes the claim
-//   GET    /api/bots/{id}/home-access        { hostnames }
-//   PUT    /api/bots/{id}/home-access        { hostnames: string[] } -> { hostnames }
+//   GET    /api/bots/{id}/internal-access        { hostnames }
+//   PUT    /api/bots/{id}/internal-access        { hostnames: string[] } -> { hostnames }
 //   POST   /api/bots/{id}/files              the file's bytes (application/
 //                                            octet-stream, X-File-Name) -> 201
 //                                            { id, name, size, path }; needs_shell
@@ -92,12 +92,12 @@ export function registerSandboxRoutes(
     return noContent;
   });
 
-  route(app, deps, "GET", "/api/bots/:id/home-access", async (req) =>
-    ok(await sandbox.getHomeAccess(idParam(req))),
+  route(app, deps, "GET", "/api/bots/:id/internal-access", async (req) =>
+    ok(await sandbox.getInternalAccess(idParam(req))),
   );
 
-  route(app, deps, "PUT", "/api/bots/:id/home-access", async (req) =>
-    ok(await sandbox.putHomeAccess(idParam(req), bodyOf(req))),
+  route(app, deps, "PUT", "/api/bots/:id/internal-access", async (req) =>
+    ok(await sandbox.putInternalAccess(idParam(req), bodyOf(req))),
   );
 }
 

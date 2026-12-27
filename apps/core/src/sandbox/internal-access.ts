@@ -1,7 +1,7 @@
-// The home access list's rules (Phase 7 addendum, "The home access list").
+// The internal access list's rules (Phase 7 addendum, "The internal access list").
 // Plain functions with no Node import, so the web UI may use the same rule.
 
-export const HOME_ACCESS_MAX = 20;
+export const INTERNAL_ACCESS_MAX = 20;
 const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
 /**
@@ -31,5 +31,5 @@ export function normalizeHostnames(
     if (h === null) return null;
     if (!out.includes(h)) out.push(h);
   }
-  return out.length > HOME_ACCESS_MAX ? null : out;
+  return out.length > INTERNAL_ACCESS_MAX ? null : out;
 }

@@ -6,7 +6,7 @@
 # (the owner may close its window in remote view).
 #
 # Settings (environment, given by brokk-core at create; never printed):
-#   BROKK_HOME_DOMAIN, BROKK_HOME_PROXY_URL, BROKK_HOME_PROXY_TOKEN  split proxy
+#   BROKK_INTERNAL_DOMAIN, BROKK_SANDBOX_INTERNAL_PROXY_URL, BROKK_SANDBOX_INTERNAL_PROXY_TOKEN  split proxy
 #   BROKK_VNC_PASSWORD                                               the screen
 #   BROKK_SCREEN_SIZE                                                e.g. 1280x800x24
 #

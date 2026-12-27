@@ -1,4 +1,4 @@
-// Helpers for the home proxy's tests. Not part of the build.
+// Helpers for the internal proxy's tests. Not part of the build.
 
 import { duplexPair, type Duplex } from "node:stream";
 import { hashToken, type Access, type AccessLookup } from "./access.js";
