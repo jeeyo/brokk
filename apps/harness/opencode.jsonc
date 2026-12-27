@@ -14,7 +14,15 @@
     "llama": {
       "name": "Cluster model server",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "<BROKK_MODEL_URL>", "apiKey": "not-used" },
+      "settings": {
+        "baseURL": "<BROKK_MODEL_URL>",
+        "apiKey": "not-used",
+        // Runs go on at once, and a model server that answers one request at
+        // a time makes the others wait without a word. OpenCode gives up
+        // after five minutes and asks again, at the back of the line.
+        // brokk-core's run deadline ends a run that waits too long.
+        "headerTimeout": false,
+      },
       "models": {
         "qwen": {
           "modelID": "<BROKK_MODEL_NAME>",
