@@ -15,9 +15,25 @@ import {
   normalizeHostname,
   normalizeHostnames,
 } from "./internal-access.js";
+import { toolsOffered } from "./state.js";
 import { helperResult } from "./tool-call.js";
 
 const D = "example.test";
+
+describe("tools offered", () => {
+  it("is the browser alone on pod sandboxes, and only with its image", () => {
+    const pod = (browserImage: string) => ({ backend: "pod", browserImage });
+    expect(toolsOffered(pod("lightpanda"))).toEqual(["browser"]);
+    expect(toolsOffered(pod(""))).toEqual([]);
+  });
+
+  it("is both on the other backends", () => {
+    expect(toolsOffered({ backend: "opensandbox", browserImage: "" })).toEqual([
+      "browser",
+      "shell",
+    ]);
+  });
+});
 
 describe("internal access list", () => {
   it("accepts the domain and names under it, lower-cased and trimmed", () => {

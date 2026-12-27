@@ -16,7 +16,7 @@ import { claimName } from "./claims.js";
 import { normalizeHostnames } from "./internal-access.js";
 import type { SandboxManager } from "./manager.js";
 import type { ScreenRelay } from "./screen-relay.js";
-import { holdsSandboxGrant, sandboxRow } from "./state.js";
+import { holdsSandboxGrant, sandboxRow, toolsOffered } from "./state.js";
 
 const log = getLogger("sandbox");
 
@@ -91,6 +91,7 @@ export function createSandboxService(d: SandboxServiceDeps): SandboxService {
   return {
     config: () => ({
       enabled: on,
+      tools: on ? toolsOffered(d.config) : [],
       screen: (d.config?.backend ?? "opensandbox") !== "pod",
       internalDomain: d.config?.internalDomain ?? null,
       idleMinutes: d.config?.idleMinutes ?? d.idleMinutes ?? 10,

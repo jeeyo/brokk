@@ -755,7 +755,9 @@ export type ClaimState = "none" | "present" | "deleting";
 
 export interface SandboxConfigView {
   enabled: boolean;
-  /** False for plain pod sandboxes: no browser and no screen, only the shell. */
+  /** The tool grants that do something here; none with sandboxes off. */
+  tools: ("browser" | "shell")[];
+  /** False for plain pod sandboxes: they have no screen to open. */
   screen: boolean;
   internalDomain: string | null;
   idleMinutes: number;

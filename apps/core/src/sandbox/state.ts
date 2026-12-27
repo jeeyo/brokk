@@ -14,6 +14,18 @@ import { claimName } from "./claims.js";
 export const SANDBOX_GRANTS = ["browser", "shell"] as const;
 export type SandboxGrant = (typeof SANDBOX_GRANTS)[number];
 
+/**
+ * The grants whose tools this deployment's sandboxes can run. Pod sandboxes
+ * are browser-only: web_search and web_fetch through the Lightpanda sidecar
+ * when its image is set, and never shell_run.
+ */
+export function toolsOffered(
+  config: { backend: string; browserImage: string } | undefined,
+): SandboxGrant[] {
+  if (config?.backend !== "pod") return [...SANDBOX_GRANTS];
+  return config.browserImage ? ["browser"] : [];
+}
+
 export function holdsSandboxGrant(toolGrants: readonly string[]): boolean {
   return toolGrants.some((g) =>
     (SANDBOX_GRANTS as readonly string[]).includes(g),

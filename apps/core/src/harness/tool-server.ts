@@ -37,7 +37,7 @@ import type { RunsContext } from "../runs/context.js";
 import { originAllows, type TokenMode } from "../runs/origin.js";
 import { quoteLimited } from "../runs/quote.js";
 import { iso, json, type Q } from "../runs/sql.js";
-import { toolGrantsOf } from "../sandbox/state.js";
+import { toolGrantsOf, toolsOffered } from "../sandbox/state.js";
 import { allTools } from "../tools/index.js";
 import {
   ToolError,
@@ -122,13 +122,8 @@ export function createToolServer(ctx: RunsContext): ToolServer {
   ): Promise<boolean> {
     if (!tool.toolGrant) return true;
     if (!ctx.sandbox) return false;
-    // Pod sandboxes are browser-only: web_search and web_fetch through the
-    // Lightpanda sidecar when its image is set, and never shell_run.
-    if (ctx.sandbox.config.backend === "pod") {
-      if (tool.toolGrant === "shell") return false;
-      if (tool.toolGrant === "browser" && !ctx.sandbox.config.browserImage)
-        return false;
-    }
+    if (!toolsOffered(ctx.sandbox.config).includes(tool.toolGrant))
+      return false;
     grants.list ??= (await toolGrantsOf(ctx.sql, run.botId)) ?? [];
     return grants.list.includes(tool.toolGrant);
   }

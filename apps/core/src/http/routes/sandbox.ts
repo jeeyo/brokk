@@ -1,6 +1,6 @@
 // Sandboxes, remote view and internal access (Phase 7), for the owner only.
 //
-//   GET    /api/sandbox/config               { enabled, internalDomain, idleMinutes }
+//   GET    /api/sandbox/config               { enabled, tools, screen, internalDomain, idleMinutes }
 //   GET    /api/bots/{id}/sandbox            the bot's sandbox; 404 without a sandbox grant
 //   POST   /api/bots/{id}/sandbox/view       starts it if needed: { status } or
 //                                            { status: "ready", vncPassword }

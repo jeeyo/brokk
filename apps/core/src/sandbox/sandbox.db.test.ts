@@ -712,6 +712,7 @@ describe.skipIf(!adminUrl)("Phase 7 sandboxes on PostgreSQL 17", () => {
     const b = await bot();
     expect(services.sandbox.config()).toEqual({
       enabled: true,
+      tools: ["browser", "shell"],
       screen: true,
       internalDomain: "example.test",
       idleMinutes: 10,

@@ -47,6 +47,17 @@ const grantLabels: Readonly<Record<SandboxToolGrant, string>> = {
   shell: "Shell (run commands in the sandbox)",
 };
 
+/** What to grant so that the bot can use a sandbox. */
+function hintFor(tools: readonly SandboxToolGrant[]): string {
+  if (tools.length === 0)
+    return "This deployment's sandboxes have no browser and no shell to grant.";
+  if (tools.length === 2)
+    return "Grant the browser or the shell to give this bot a sandbox.";
+  return tools[0] === "browser"
+    ? "Grant the browser to let this bot search the web and read web pages."
+    : "Grant the shell to let this bot run commands and work on files you attach in the chat.";
+}
+
 export function SandboxCard({
   bot,
   onSaved,
@@ -72,6 +83,7 @@ export function SandboxCard({
         if (!cancelled)
           setConfig({
             enabled: false,
+            tools: [],
             screen: false,
             internalDomain: null,
             idleMinutes: 10,
@@ -115,6 +127,12 @@ export function SandboxCard({
   }, [moving, refresh, sandbox]);
 
   if (!config) return null;
+
+  // A grant that does nothing here is shown only while held, to turn it off.
+  const shown = SANDBOX_TOOL_GRANTS.filter(
+    (g) => config.tools.includes(g) || granted.includes(g),
+  );
+  const usable = granted.some((g) => config.tools.includes(g));
 
   const setGrant = async (grant: SandboxToolGrant, on: boolean) => {
     const next = on
@@ -162,22 +180,22 @@ export function SandboxCard({
             role="group"
             aria-label="Sandbox tools"
           >
-            {SANDBOX_TOOL_GRANTS.filter(
-              (g) => config.screen || g === "shell",
-            ).map((g) => (
+            {shown.map((g) => (
               <SwitchField
                 key={g}
-                label={grantLabels[g]}
+                label={
+                  config.tools.includes(g)
+                    ? grantLabels[g]
+                    : `${grantLabels[g]}: not available here`
+                }
                 checked={bot.toolGrants.includes(g)}
                 onChange={(on) => void setGrant(g, on)}
               />
             ))}
           </div>
-          {!holdsSandbox && (
+          {!usable && (
             <p className="m-0 text-sm text-muted-foreground">
-              {config.screen
-                ? "Grant the browser or the shell to give this bot a sandbox."
-                : "Grant the shell to give this bot a sandbox: it runs commands and works on files you attach in the chat."}
+              {hintFor(config.tools)}
             </p>
           )}
           {holdsSandbox && sandbox && (
