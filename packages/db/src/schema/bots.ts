@@ -76,11 +76,12 @@ export const bots = pgTable(
 );
 
 /**
- * Keys of `platform_state`: Phase 3's seed mark, and Phase 8's last day the
+ * Keys of `platform_state`: the seeds' marks, and Phase 8's last day the
  * retention job finished (a `YYYY-MM-DD` string in the platform time zone).
  */
 export const PLATFORM_STATE_KEYS = [
-  "digester_seeded_at",
+  "digester_seeded_at", // the ready-made bot before `butler`
+  "butler_seeded_at",
   "retention_last_day",
 ] as const;
 export type PlatformStateKey = (typeof PLATFORM_STATE_KEYS)[number];

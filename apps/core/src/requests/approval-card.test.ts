@@ -73,7 +73,7 @@ describe("approval card", () => {
           location: "Sukhumvit",
         },
       }),
-      "digester",
+      "butler",
       ctx,
     );
     expect(card.heading).toBe("New event");
@@ -126,7 +126,7 @@ describe("approval card", () => {
           end: "2026-11-21T22:00:00+07:00",
         },
       }),
-      "digester",
+      "butler",
       ctx,
     );
     expect(change.heading).toBe("Change event");
@@ -145,7 +145,7 @@ describe("approval card", () => {
 
     const del = toApprovalCard(
       row({ action: "delete_event", before, after: {} }),
-      "digester",
+      "butler",
       ctx,
     );
     expect(del.heading).toBe("Delete event");
@@ -170,7 +170,7 @@ describe("approval card", () => {
           outcome: "already_applied",
         },
       }),
-      "digester",
+      "butler",
       ctx,
     );
     expect(card.heading).toBe("New task");
@@ -197,7 +197,7 @@ describe("approval card", () => {
   it("explains a failure with the proposal's fixed sentence", () => {
     const card = toApprovalCard(
       row({ state: "failed", failure: "changed_since", after: {} }),
-      "digester",
+      "butler",
       ctx,
     );
     expect(card.failureText).toContain(
@@ -205,7 +205,7 @@ describe("approval card", () => {
     );
     const interrupted = toApprovalCard(
       row({ state: "failed", failure: "interrupted", after: {} }),
-      "digester",
+      "butler",
       ctx,
     );
     expect(interrupted.failureText).toContain("You can retry");
@@ -227,7 +227,7 @@ describe("approval card", () => {
           startDate: "2026-11-21",
         },
       }),
-      "digester",
+      "butler",
       ctx,
     );
     expect(card.approval?.when).toMatchObject({

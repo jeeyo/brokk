@@ -468,7 +468,7 @@ describe.skipIf(!adminUrl)("lane A memory on PostgreSQL 17", () => {
   // ------------------------------------------------------------ shared-page requests
 
   it("an owner run's shared_page_request makes one proposed request and one card turn and no page; Confirm makes the page with the bot as writer; a second Confirm answers 409", async () => {
-    const b = await bot("digester");
+    const b = await bot("butler");
     const { conv, session } = await ownerRun(b, [
       {
         tool: "shared_page_request",
@@ -517,7 +517,7 @@ describe.skipIf(!adminUrl)("lane A memory on PostgreSQL 17", () => {
     expect(page).toMatchObject({
       scope: "shared",
       writer_bot_id: b,
-      writer_name: "digester",
+      writer_name: "butler",
       source_request_id: must(reqs[0]).id,
     });
     await expect(

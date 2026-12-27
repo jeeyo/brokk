@@ -1,6 +1,6 @@
 // A bot's volume claim over its life (Phase 7 addendum, "Volumes"):
 // created when the bot first holds `browser` or `shell` with `sandbox` on
-// (the grant change, the seed for `digester`, and before every start);
+// (the grant change, the seed for `butler`, and before every start);
 // deleted when the bot is deleted, after its sandbox is killed. Removing a
 // tool grant keeps the claim; "Delete sandbox disk" removes it.
 

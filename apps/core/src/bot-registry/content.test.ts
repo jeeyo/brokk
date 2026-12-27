@@ -237,10 +237,10 @@ describe("names", () => {
   });
 
   it("numbers a name the user already has, within 40 characters", () => {
-    expect(freeName("Digester", new Set())).toBe("Digester");
-    expect(freeName("Digester", new Set(["Digester"]))).toBe("Digester 2");
-    expect(freeName("Digester", new Set(["Digester", "Digester 2"]))).toBe(
-      "Digester 3",
+    expect(freeName("Butler", new Set())).toBe("Butler");
+    expect(freeName("Butler", new Set(["Butler"]))).toBe("Butler 2");
+    expect(freeName("Butler", new Set(["Butler", "Butler 2"]))).toBe(
+      "Butler 3",
     );
     const long = "x".repeat(40);
     expect(freeName(long, new Set([long]))).toBe(`${"x".repeat(38)} 2`);

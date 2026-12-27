@@ -204,7 +204,7 @@ export function slugOf(name: string): string {
   return s === "" ? "bot" : s;
 }
 
-/** "Digester" taken: "Digester 2", then 3… within the name's 40 characters. */
+/** "Butler" taken: "Butler 2", then 3… within the name's 40 characters. */
 export function freeName(name: string, taken: ReadonlySet<string>): string {
   if (!taken.has(name)) return name;
   for (let n = 2; ; n++) {

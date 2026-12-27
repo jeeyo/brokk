@@ -11,6 +11,7 @@ import type { Sql } from "postgres";
 import { hashPassword } from "../auth/password.js";
 import type { SessionUser } from "../auth/session.js";
 import { now } from "../clock.js";
+import type { Q } from "../runs/sql.js";
 import { ServiceError } from "../services.js";
 
 export const FIRST_ADMIN_ID = "00000000-0000-4000-8000-000000000001";
@@ -120,7 +121,7 @@ export async function ensureFirstAdmin(
 
 /** The name bots use for a user (prompts' "the owner is called …"). */
 export async function displayNameOf(
-  sql: Sql,
+  sql: Q,
   userId: string,
 ): Promise<string | undefined> {
   const [r] = await sql<{ display_name: string }[]>`

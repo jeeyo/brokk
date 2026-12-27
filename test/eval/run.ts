@@ -3,10 +3,11 @@
 // "Real-model evaluation: Thai dates").
 //
 // Suite `alerts` (the default, `node test/eval/run.ts` or `... alerts`):
-// For each invented chat in test/eval/alerts/: a fresh `digester` (seeded
-// from bots/digester/instructions.md, with its trigger), the chat written as
-// LINE events (built with the LINE fake's toNewEvent), one trigger batch, one
-// trigger run through brokk-core's worker and tool server and brokk-harness
+// For each invented chat in test/eval/alerts/: a fresh `butler` (seeded
+// from bots/butler/instructions.md, with its watch), the chat written as LINE
+// events (built with the LINE fake's toNewEvent), one check of the watch whose
+// decision model says yes to every message, so what is judged is butler
+// itself, and one watch run through brokk-core's worker and tool server and brokk-harness
 // (the real OpenCode 2.3.0) against the real model server. Records whether
 // the run called alert_raise successfully.
 //
@@ -29,10 +30,8 @@
 // owner (`confirmedByOwner: true` in its file).
 //
 // Suite `dates` (`node test/eval/run.ts dates`): each chat in
-// test/eval/dates/ is played as one trigger batch to `digester` (its
-// instructions, the calendar granted, the trigger instruction "If the owner
-// agreed to a plan with a date, propose one calendar event for it.") with
-// the in-process CalDAV double standing in for brokk-caldav. The first
+// test/eval/dates/ is played to `butler` the same way, with the
+// in-process CalDAV double standing in for brokk-caldav. The first
 // propose_action the run made (whatever its outcome) is read, and its date
 // (and time, when `expected.time` is set) in Asia/Bangkok is compared with
 // `expected`. No proposal is a miss. Output
@@ -63,7 +62,11 @@ import {
   startHarness,
 } from "../../apps/harness/dist/index.js";
 import { toNewEvent } from "../fakes/line-fake.ts";
-import { seedDigester } from "../../apps/core/dist/bots/seed.js";
+import { seedButler } from "../../apps/core/dist/bots/seed.js";
+import { WatchChecker } from "../../apps/core/dist/watches/checker.js";
+import { setWatchAccess } from "../../apps/core/dist/watches/access.js";
+import { noWatchInstruments } from "../../apps/core/dist/observe/watch-instruments.js";
+import { LINE_DECLARATION } from "../../packages/integration-api/dist/index.js";
 import { RUNS_DEFAULTS } from "../../apps/core/dist/config.js";
 import { createHarnessClient } from "../../apps/core/dist/harness/client.js";
 import { createToolServer } from "../../apps/core/dist/harness/tool-server.js";
@@ -73,7 +76,6 @@ import { LineQueries } from "../../apps/core/dist/integrations/line-queries.js";
 import { noRunInstruments } from "../../apps/core/dist/observe/instruments.js";
 import { RunEventBus } from "../../apps/core/dist/runs/events.js";
 import { RunWorker } from "../../apps/core/dist/runs/worker.js";
-import { triggerTick } from "../../apps/core/dist/schedules/triggers.js";
 import { CaldavDouble } from "../../apps/core/dist/requests/caldav-double.js";
 import { localTime } from "../../apps/core/dist/requests/dates.js";
 
@@ -85,8 +87,6 @@ if (suite !== "alerts" && suite !== "dates") {
   process.stderr.write("Usage: node test/eval/run.ts [alerts|dates]\n");
   process.exit(2);
 }
-const DATES_TRIGGER =
-  "If the owner agreed to a plan with a date, propose one calendar event for it.";
 
 interface DateChat {
   id: string;
@@ -137,7 +137,8 @@ const modelUrl =
 const adminUrl =
   process.env["BROKK_EVAL_DATABASE_URL"] ??
   fail("BROKK_EVAL_DATABASE_URL is not set");
-const modelName = process.env["BROKK_EVAL_MODEL_NAME"] ?? "qwen4_35b-a3b-vision";
+const modelName =
+  process.env["BROKK_EVAL_MODEL_NAME"] ?? "qwen4_35b-a3b-vision";
 
 async function freePort(): Promise<number> {
   const s = createServer();
@@ -156,7 +157,7 @@ for (const f of (await readdir(join(HERE, suite)))
 const chats = suite === "alerts" ? (files as EvalChat[]) : [];
 const dateChats = suite === "dates" ? (files as DateChat[]) : [];
 const instructions = await readFile(
-  join(ROOT, "bots", "digester", "instructions.md"),
+  join(ROOT, "bots", "butler", "instructions.md"),
   "utf8",
 );
 
@@ -224,6 +225,32 @@ const worker = new RunWorker({
   toolServer: tools,
 });
 
+const access = {
+  names: () => ["line"],
+  declaration: (name: string) =>
+    name === "line" ? LINE_DECLARATION : undefined,
+  // The check-in: the messages are in the database already.
+  read: async () => ({ stored: 0 }),
+};
+setWatchAccess(access);
+const checker = new WatchChecker({
+  sql: core.sql,
+  access,
+  model: { ask: async () => 1 },
+  instruments: noWatchInstruments,
+  timeZone: config.timeZone,
+  itemsPerCheck: 100,
+});
+
+/** A fresh butler for a chat whose owner has this name, its watch due at any hour. */
+async function freshButler(ownerName: string): Promise<void> {
+  await core.sql`truncate bots, events, heartbeats, platform_state, calendar_items cascade`;
+  await core.sql`update users set display_name = ${ownerName}`;
+  await seedButler(core.sql, instructions, { watches: true });
+  await core.sql`update timers set enabled = false`;
+  await core.sql`update watches set hours = null`;
+}
+
 interface Result {
   id: string;
   expected: string;
@@ -265,11 +292,7 @@ function proposedDate(
 
 try {
   for (const chat of dateChats) {
-    await core.sql`truncate bots, events, heartbeats, platform_state, calendar_items cascade`;
-    await seedDigester(core.sql, instructions);
-    await core.sql`update triggers set collect_seconds = 0, instruction = ${DATES_TRIGGER},
-      filter = filter || '{"fromOwner": null}'::jsonb`;
-    await core.sql`update timers set enabled = false`;
+    await freshButler(chat.ownerName);
     const chatId = `eval-${chat.id}`;
     await insertEvents(
       core.db,
@@ -289,7 +312,7 @@ try {
         }),
       ),
     );
-    await triggerTick(ctx);
+    await checker.tick();
     await worker.tick();
     const run = (
       await core.sql<
@@ -300,7 +323,7 @@ try {
           tokens_in: number | null;
           tokens_out: number | null;
         }[]
-      >`select id, started_at, ended_at, tokens_in, tokens_out from runs where origin = 'trigger' order by queued_at desc limit 1`
+      >`select id, started_at, ended_at, tokens_in, tokens_out from runs where origin = 'watch' order by queued_at desc limit 1`
     )[0];
     const call = run
       ? (
@@ -332,10 +355,7 @@ try {
     );
   }
   for (const chat of chats) {
-    await core.sql`truncate bots, events, heartbeats, platform_state cascade`;
-    await seedDigester(core.sql, instructions);
-    await core.sql`update triggers set collect_seconds = 0`;
-    await core.sql`update timers set enabled = false`;
+    await freshButler(chat.ownerName);
     const chatId = `eval-${chat.id}`;
     await insertEvents(
       core.db,
@@ -355,7 +375,7 @@ try {
         }),
       ),
     );
-    await triggerTick(ctx);
+    await checker.tick();
     await worker.tick();
     const run = (
       await core.sql<
@@ -367,9 +387,10 @@ try {
           tokens_in: number | null;
           tokens_out: number | null;
         }[]
-      >`select id, status, started_at, ended_at, tokens_in, tokens_out from runs where origin = 'trigger' order by queued_at desc limit 1`
+      >`select id, status, started_at, ended_at, tokens_in, tokens_out from runs where origin = 'watch' order by queued_at desc limit 1`
     )[0];
-    let actual: Result["actual"] = "run_failed";
+    // No run: nothing in the chat could wake butler (a picture alone).
+    let actual: Result["actual"] = run ? "run_failed" : "no_alert";
     if (run && run.status === "succeeded") {
       const raised = await core.sql`
         select 1 from run_tool_calls where run_id = ${run.id} and tool = 'alert_raise' and outcome = 'ok'`;

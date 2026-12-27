@@ -57,7 +57,7 @@ describe("buildPrompt", () => {
 
   it("orders the parts and quotes the batch for a timer run", () => {
     const p = buildPrompt({
-      botName: "digester",
+      botName: "butler",
       origin: "timer",
       at,
       timeZone: TZ,
@@ -83,7 +83,7 @@ describe("buildPrompt", () => {
       ],
       lateMinutes: 10,
     });
-    const iHeader = p.indexOf('You are the bot "digester"');
+    const iHeader = p.indexOf('You are the bot "butler"');
     const iInstr = p.indexOf("<instructions>\nSummarize.");
     const iFor = p.indexOf("What this run is for:\nPost a summary.");
     const iBatch = p.indexOf(

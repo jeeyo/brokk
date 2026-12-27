@@ -207,7 +207,7 @@ describe("confirmation cards", () => {
       created_at: "2026-11-18T00:00:00Z",
       updated_at: "2026-11-18T00:00:00Z",
     };
-    const c = toCard(base, "digester", ctx);
+    const c = toCard(base, "butler", ctx);
     expect(c.heading).toBe("Delete trigger");
     expect(c.rows.every((r) => r.new === null)).toBe(true);
     expect(c.rows.find((r) => r.label === "Chats")?.old).toBe(

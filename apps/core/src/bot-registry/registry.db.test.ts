@@ -155,7 +155,7 @@ describe.skipIf(!adminUrl)("the registry on PostgreSQL 17", () => {
 
   it("shows what publishing shares, without the publisher's chats", async () => {
     const bot = await call(adminCookie, "POST", "/api/bots", {
-      name: "Digester",
+      name: "Butler",
       instructions: "Sum up the news.",
     });
     sourceBotId = bot.json<BotView>().id;
@@ -192,7 +192,7 @@ describe.skipIf(!adminUrl)("the registry on PostgreSQL 17", () => {
     expect(preview).toMatchObject({
       registryBotId: null,
       number: 1,
-      name: "Digester",
+      name: "Butler",
     });
     expect(preview.content.triggers[0]).toMatchObject({ needsChats: true });
     expect(JSON.stringify(preview)).not.toContain("owner/feed/1");
@@ -215,7 +215,7 @@ describe.skipIf(!adminUrl)("the registry on PostgreSQL 17", () => {
     const rb = res.json<RegistryBotView>();
     registryBotId = rb.id;
     expect(rb).toMatchObject({
-      slug: "digester",
+      slug: "butler",
       publisher: "Owner",
       mine: true,
     });
@@ -225,7 +225,7 @@ describe.skipIf(!adminUrl)("the registry on PostgreSQL 17", () => {
       RegistryListItem[]
     >();
     expect(list.map((r) => [r.name, r.mine, r.newest.number])).toEqual([
-      ["Digester", false, 1],
+      ["Butler", false, 1],
     ]);
     // The same content again is not a version.
     const again = await call(
@@ -265,9 +265,9 @@ describe.skipIf(!adminUrl)("the registry on PostgreSQL 17", () => {
     );
     expect(greedy.json()).toEqual({ error: "bad_input", field: "grants" });
 
-    // A bot named like the published one already: the copy is "Digester 2".
+    // A bot named like the published one already: the copy is "Butler 2".
     await call(beeCookie, "POST", "/api/bots", {
-      name: "Digester",
+      name: "Butler",
       instructions: "",
     });
     const res = await call(
@@ -284,7 +284,7 @@ describe.skipIf(!adminUrl)("the registry on PostgreSQL 17", () => {
     installedId = out.bot.id;
     expect(out.leftOut).toEqual([]);
     expect(out.bot).toMatchObject({
-      name: "Digester 2",
+      name: "Butler 2",
       instructions: "Sum up the news.",
       registry: {
         installedFrom: { registryBotId, version: 1, updateAvailable: null },

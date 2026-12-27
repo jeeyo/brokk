@@ -38,7 +38,12 @@ async function draw(
     act(() => root.unmount());
     el.remove();
   });
-  const bot = { id: "b", name: "bot", toolGrants } as unknown as ApiBot;
+  const bot = {
+    id: "b",
+    name: "bot",
+    toolGrants,
+    grants: [],
+  } as unknown as ApiBot;
   await act(async () => {
     root.render(<SandboxCard bot={bot} onSaved={() => {}} />);
   });

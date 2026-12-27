@@ -62,7 +62,7 @@ COPY --from=build /src/apps/web/dist apps/web/dist
 # Skills (skills/<name>/SKILL.md and scripts), copied into a bot's sandbox
 # when it holds one (apps/core/src/skills/catalog.ts reads /app/skills).
 COPY --from=build /src/skills skills
-# Shipped bot defaults (bots/digester/instructions.md), read by
+# Shipped bot defaults (bots/butler/instructions.md), read by
 # bots/seed.ts at every start: BROKK_BOT_DEFAULTS_DIR=/app/bots (Phase 3).
 COPY --from=build /src/bots bots
 # The node image's unprivileged user (uid 1000). Nothing in /app is writable.

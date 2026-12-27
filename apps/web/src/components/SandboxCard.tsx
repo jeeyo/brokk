@@ -23,7 +23,7 @@ import { api, ApiError } from "../api/client";
 import type { ApiBot } from "../api/phase3";
 import {
   claimStateLabels,
-  NO_LOGINS_WARNING,
+  noLoginsWarning,
   SANDBOX_POLL_MS,
   SANDBOX_TOOL_GRANTS,
   sandboxApi,
@@ -203,10 +203,10 @@ export function SandboxCard({
           )}
           {holdsSandbox && (
             <>
-              {bot.name === "digester" && (
+              {noLoginsWarning(bot) && (
                 <Alert>
                   <AlertDescription data-testid="no-logins">
-                    {NO_LOGINS_WARNING}
+                    {noLoginsWarning(bot)}
                   </AlertDescription>
                 </Alert>
               )}

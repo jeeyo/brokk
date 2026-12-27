@@ -36,7 +36,7 @@ import {
   closedText,
   KEYSYM,
   keysymFor,
-  NO_LOGINS_WARNING,
+  noLoginsWarning,
   SANDBOX_POLL_MS,
   sandboxApi,
   sandboxFailureLabels,
@@ -44,6 +44,7 @@ import {
   screenUrl,
   type SandboxStatus,
 } from "../api/sandbox";
+import type { ApiBot } from "../api/phase3";
 import { useNavigate } from "../components/Link";
 import { Problem } from "../components/Notice";
 import { label } from "../format";
@@ -79,7 +80,7 @@ const badgeFor = (p: Phase): SandboxStatus | undefined => {
 
 export function SandboxScreenPage({ botId }: { botId: string }) {
   const navigate = useNavigate();
-  const [botName, setBotName] = useState<string | undefined>();
+  const [bot, setBot] = useState<ApiBot | undefined>();
   const [phase, setPhase] = useState<Phase>({ kind: "opening" });
   const [attempt, setAttempt] = useState(0);
   const [seconds, setSeconds] = useState(0);
@@ -90,7 +91,7 @@ export function SandboxScreenPage({ botId }: { botId: string }) {
     let cancelled = false;
     api.bot(botId).then(
       (b) => {
-        if (!cancelled) setBotName(b.name);
+        if (!cancelled) setBot(b);
       },
       () => {},
     );
@@ -209,7 +210,7 @@ export function SandboxScreenPage({ botId }: { botId: string }) {
   const reconnect = () => setAttempt((a) => a + 1);
 
   const status = badgeFor(phase);
-  const name = botName ?? "This bot";
+  const name = bot?.name ?? "This bot";
   const showScreen = phase.kind === "connecting" || phase.kind === "open";
 
   return (
@@ -233,8 +234,8 @@ export function SandboxScreenPage({ botId }: { botId: string }) {
       <Alert>
         <AlertDescription>
           While this screen is open, {name}'s runs that use the browser wait.
-          {botName === "digester" && (
-            <strong className="mt-1 block">{NO_LOGINS_WARNING}</strong>
+          {noLoginsWarning(bot) && (
+            <strong className="mt-1 block">{noLoginsWarning(bot)}</strong>
           )}
         </AlertDescription>
       </Alert>

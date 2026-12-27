@@ -10,6 +10,7 @@ import {
   INTERNAL_ACCESS_MAX,
   hostnameProblem,
   keysymFor,
+  noLoginsWarning,
   normalizeHostname,
   screenUrl,
 } from "./sandbox";
@@ -26,6 +27,16 @@ function recorder(status = 200, body: unknown = {}) {
   };
   return { seen, fetchFn };
 }
+
+describe("the warning against logging in", () => {
+  it("is for a bot that reads LINE, whatever its name", () => {
+    const line = { name: "Jeeves", grants: [{ integration: "line" }] };
+    expect(noLoginsWarning(line)).toContain("Jeeves reads your LINE chats");
+    const other = { name: "butler", grants: [{ integration: "freshrss" }] };
+    expect(noLoginsWarning(other)).toBeUndefined();
+    expect(noLoginsWarning(undefined)).toBeUndefined();
+  });
+});
 
 describe("sandbox api", () => {
   it("calls each route with its method and no body where none is wanted", async () => {

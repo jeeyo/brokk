@@ -104,4 +104,4 @@ docker-compose.dev.yaml down -v` deletes the local stack's data.
 `test/eval/run.ts` plays invented chats to a real model and scores the alerts
 and dates it gets right. It needs a model server and a scratch database; the
 comment at the top of the file says how to run it. Use it after changing a
-prompt or `bots/digester/instructions.md`.
+prompt or `bots/butler/instructions.md`.

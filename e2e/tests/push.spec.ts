@@ -293,14 +293,14 @@ test.describe("at 390 pixels wide", () => {
       data: JSON.stringify({
         kind: "alert",
         title: "Dentist question",
-        body: "From digester. Open brokk to read it.",
+        body: "From butler. Open brokk to read it.",
         url: "/alerts?focus=11111111-1111-4111-8111-111111111111",
         tag: "alert-11111111-1111-4111-8111-111111111111",
       }),
     });
     await expect.poll(shown).toContainEqual({
       title: "Dentist question",
-      body: "From digester. Open brokk to read it.",
+      body: "From butler. Open brokk to read it.",
       tag: "alert-11111111-1111-4111-8111-111111111111",
       url: "/alerts?focus=11111111-1111-4111-8111-111111111111",
     });

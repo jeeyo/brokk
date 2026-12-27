@@ -19,7 +19,8 @@ import {
 } from "vitest";
 import { FIRST_ADMIN_ID } from "../users/store.js";
 import { insertBot, updateBot } from "../bots/store.js";
-import { seedDigester } from "../bots/seed.js";
+import { CHOICE_MAX_CHARS } from "../watches/store.js";
+import { butlerWatch, seedButler } from "../bots/seed.js";
 import { resetClock, setClock, TestClock } from "../clock.js";
 import { RUNS_DEFAULTS, type RunsConfig } from "../config.js";
 import { FakeHarness, type FakeStep } from "../harness/fake-harness.js";
@@ -1348,29 +1349,88 @@ describe.skipIf(!adminUrl)(
       );
     });
 
-    it("seeds digester once; a newer instructions.md replaces unedited instructions and is only offered for edited ones", async () => {
-      expect(await seedDigester(core.sql, "v1")).toBe("created");
-      const d = must(
+    it("seeds butler once, with its timers, watch and grants; a newer instructions.md replaces unedited instructions and is only offered for edited ones", async () => {
+      const seed = (text: string) =>
+        seedButler(core.sql, text, { watches: true });
+      expect(await seed("v1")).toBe("created");
+      const id = must(
         (
           await core.sql<
             { id: string }[]
-          >`select id from bots where name = 'digester'`
+          >`select id from bots where name = 'butler'`
         )[0]?.id,
       );
-      expect(await count("timers", `bot_id = '${d}'`)).toBe(1);
-      expect(await count("triggers", `bot_id = '${d}'`)).toBe(1);
-      expect(await seedDigester(core.sql, "v1")).toBe("unchanged");
-      expect(await seedDigester(core.sql, "v2")).toBe("replaced");
-      expect((await services.bots.get(d)).instructions).toBe("v2");
-      await updateBot(core.sql, d, { instructions: "mine" });
-      expect(await seedDigester(core.sql, "v3")).toBe("offered");
-      const view = await services.bots.get(d);
+      const made = await services.bots.get(id);
+      expect(
+        made.timers.map((t) => [t.label, t.schedule.times, t.enabled]),
+      ).toEqual([
+        ["Summary", ["00:00", "06:00", "12:00", "18:00"], true],
+        ["Next 7 days", ["08:00"], true],
+      ]);
+      expect(made.triggers).toEqual([]);
+      const [owner] = await core.sql<{ display_name: string }[]>`
+        select u.display_name from users u join bots b on b.user_id = u.id where b.id = ${id}`;
+      expect(made.watches).toHaveLength(1);
+      expect(made.watches[0]).toMatchObject(
+        butlerWatch(must(owner).display_name, true),
+      );
+      expect(
+        Object.fromEntries(
+          made.grants.map((g) => [g.integration, [...g.capabilities].sort()]),
+        ),
+      ).toEqual({
+        line: ["events", "read"],
+        freshrss: ["events", "read"],
+        caldav: ["action", "read"],
+      });
+      expect(made.toolGrants).toEqual(["browser"]);
+
+      expect(await seed("v1")).toBe("unchanged");
+      expect(await seed("v2")).toBe("replaced");
+      expect((await services.bots.get(id)).instructions).toBe("v2");
+      await updateBot(core.sql, id, { instructions: "mine" });
+      expect(await seed("v3")).toBe("offered");
+      const view = await services.bots.get(id);
       expect(view.instructions).toBe("mine");
       expect(view.offeredInstructions.offered).toBe(true);
-      expect((await services.bots.applyDefault(d)).instructions).toBe("v3");
-      await services.bots.remove(d);
-      expect(await seedDigester(core.sql, "v4")).toBe("absent");
-      expect(await count("bots", "name = 'digester'")).toBe(0);
+      expect((await services.bots.applyDefault(id)).instructions).toBe("v3");
+      await services.bots.remove(id);
+      expect(await seed("v4")).toBe("absent");
+      expect(await count("bots", "name = 'butler'")).toBe(0);
+
+      // A bot the owner makes with the name later is theirs.
+      const own = await insertBot(core.sql, {
+        name: "butler",
+        instructions: "my own",
+      });
+      expect(await seed("v5")).toBe("absent");
+      expect((await services.bots.get(own)).instructions).toBe("my own");
+    });
+
+    it("leaves an installation from before butler as it is", async () => {
+      await core.sql`
+        insert into platform_state (key, value) values ('digester_seeded_at', '{}'::jsonb)`;
+      const old = await insertBot(core.sql, {
+        name: "digester",
+        instructions: "old",
+        defaultVersion: "old",
+      });
+      expect(await seedButler(core.sql, "v1", { watches: true })).toBe(
+        "absent",
+      );
+      expect(await count("bots", "true")).toBe(1);
+      expect((await services.bots.get(old)).instructions).toBe("old");
+    });
+
+    it("makes butler's watch switched off where watches do not work", async () => {
+      await seedButler(core.sql, "v1", { watches: false });
+      expect(await count("watches", "not enabled")).toBe(1);
+    });
+
+    it("keeps butler's choices within a choice's length for any owner name", () => {
+      for (const name of ["Sam", "x".repeat(30), "x".repeat(80)])
+        for (const c of butlerWatch(name, true).choices)
+          expect(c.length).toBeLessThanOrEqual(CHOICE_MAX_CHARS);
     });
 
     // ------------------------------------------------------------ telemetry

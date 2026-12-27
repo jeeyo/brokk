@@ -128,7 +128,7 @@ services:
       BROKK_FEATURES: line,runs,caldav,push,sandbox
       BROKK_LINE_URL: http://line-fake:8091
       BROKK_LINE_API_TOKEN: &line-token 1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c
-      # The seed's digester trigger and the e2e suite's LINE triggers need
+      # The e2e suite's LINE triggers need
       # this on; the line fake stands in for an always-connected brokk-line.
       BROKK_LINE_TRIGGERS: "on"
       # Phase 3: the run worker drives brokk-harness; brokk-harness calls the

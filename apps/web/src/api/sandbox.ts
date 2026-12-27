@@ -230,6 +230,11 @@ export function closedText(code: number | undefined): string {
   return code === 4001 ? "Opened in another tab." : "The screen closed.";
 }
 
-/** The warning for digester, which reads chat text. */
-export const NO_LOGINS_WARNING =
-  "digester reads chat text in every run. Do not log in to websites in its sandbox.";
+/** The warning for a bot that reads chats, whose text could mislead it. */
+export function noLoginsWarning(
+  bot: { name: string; grants: readonly { integration: string }[] } | undefined,
+): string | undefined {
+  return bot?.grants.some((g) => g.integration === "line")
+    ? `${bot.name} reads your LINE chats. Do not log in to websites in its sandbox.`
+    : undefined;
+}

@@ -89,12 +89,10 @@ describe("parseSubscription", () => {
 describe("messages", () => {
   it("hold only a title, a fixed sentence, a path and a tag", () => {
     const id = "11111111-2222-4333-8444-555555555555";
-    expect(
-      alertPush({ alertId: id, title: null, botName: "digester" }),
-    ).toEqual({
+    expect(alertPush({ alertId: id, title: null, botName: "butler" })).toEqual({
       kind: "alert",
       title: "New alert",
-      body: "From digester. Open brokk to read it.",
+      body: "From butler. Open brokk to read it.",
       url: `/alerts?focus=${id}`,
       tag: `alert-${id}`,
     });
@@ -106,12 +104,12 @@ describe("messages", () => {
       kind: "trigger",
       id,
       botId: "b1",
-      botName: "digester",
+      botName: "butler",
       label: "groups",
     });
     expect(pause).toMatchObject({
       title: "Trigger paused",
-      body: "digester's trigger groups failed 3 times in a row.",
+      body: "butler's trigger groups failed 3 times in a row.",
       url: "/bots/b1",
       tag: "pause-11111111",
     });
@@ -123,13 +121,13 @@ describe("messages", () => {
     expect(
       messagePush({
         botId,
-        botName: "digester",
+        botName: "butler",
         text: "## Today\n\n- **3** new posts in [the group](https://x.y)\n- `nothing` urgent",
         messageId: "abcdef12-3456-7890-abcd-ef1234567890",
       }),
     ).toEqual({
       kind: "message",
-      title: "digester",
+      title: "butler",
       body: "Today 3 new posts in the group nothing urgent",
       url: `/bots/${botId}`,
       tag: "message-abcdef123456",
@@ -241,7 +239,7 @@ describe("sendToAll through the test transport", () => {
     const message = alertPush({
       alertId: "a-1",
       title: "Lunch moved",
-      botName: "digester",
+      botName: "butler",
     });
     const result = await sender.sendToAll(
       message,
@@ -267,7 +265,7 @@ describe("sendToAll through the test transport", () => {
     expect(payload).toEqual({
       kind: "alert",
       title: "Lunch moved",
-      body: "From digester. Open brokk to read it.",
+      body: "From butler. Open brokk to read it.",
       url: "/alerts?focus=a-1",
       tag: "alert-a-1",
     });

@@ -44,8 +44,13 @@ choosing what it may use. You can do the rest by chatting with it.
 A new bot can reach none of your integrations, the web or a shell. You grant
 each one, per bot, and can take it back.
 
-One bot comes ready-made: **digester**. It summarizes your LINE chats every six
-hours and puts questions meant for you first.
+One bot comes ready-made: **butler**. It is a working example of the above:
+
+- every six hours, it summarizes your LINE messages and FreshRSS news;
+- every day at 8:00, it reminds you what your calendar and tasks hold for the
+  next seven days; and
+- between 7:00 and 23:00, it watches LINE for messages that need your attention
+  or belong in your calendar or tasks.
 
 Others can join by invite, each with their own bots, sign-ins and daily limit.
 Bots can be published for other users to install. That shares a bot's

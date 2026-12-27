@@ -192,7 +192,7 @@ describe.skipIf(!adminUrl)("lane A phase 6 on PostgreSQL 17", () => {
 
   // ------------------------------------------------------------ helpers
 
-  async function bot(name = "digester", caps = ["events", "read"]) {
+  async function bot(name = "butler", caps = ["events", "read"]) {
     const id = await insertBot(core.sql, { name, instructions: "Be brief." });
     if (caps.length) {
       await core.sql`
@@ -486,7 +486,7 @@ describe.skipIf(!adminUrl)("lane A phase 6 on PostgreSQL 17", () => {
   // ------------------------------------------------------------ push
 
   it("sends one alert push holding the title, the bot's name and the path, not the alert's text; a 410 deletes the subscription", async () => {
-    const b = await bot("digester");
+    const b = await bot("butler");
     const phone = await subscribe("phone");
     const gone = await subscribe("gone");
     await fake.handle(
@@ -520,7 +520,7 @@ describe.skipIf(!adminUrl)("lane A phase 6 on PostgreSQL 17", () => {
     expect(payload).toEqual({
       kind: "alert",
       title: "Lunch moved",
-      body: "From digester. Open brokk to read it.",
+      body: "From butler. Open brokk to read it.",
       // Phase 9: a trigger run's alert opens in the bot's conversation.
       url: `/bots/${b}?alert=${alertId}`,
       tag: `alert-${alertId}`,
@@ -574,7 +574,7 @@ describe.skipIf(!adminUrl)("lane A phase 6 on PostgreSQL 17", () => {
   }, 30_000);
 
   it("sends one push for ten minutes without a heartbeat, still one at twenty; one per paused trigger, none after a restart", async () => {
-    const b = await bot("digester");
+    const b = await bot("butler");
     await subscribe("phone");
     for (
       let t = bkk("00:00").getTime();

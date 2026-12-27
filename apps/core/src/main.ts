@@ -19,7 +19,7 @@ import { PasswordLogin } from "./auth/password.js";
 import { Sessions } from "./auth/session.js";
 import {
   readDefaultInstructions,
-  seedDigester,
+  seedButler,
   seedSandboxClaim,
 } from "./bots/seed.js";
 import {
@@ -429,7 +429,9 @@ async function main(): Promise<void> {
         config: sandbox,
       }),
     });
-    await seedDigester(sql, await readDefaultInstructions(runs.botDefaultsDir));
+    await seedButler(sql, await readDefaultInstructions(runs.botDefaultsDir), {
+      watches: watching !== undefined,
+    });
     if (manager) await seedSandboxClaim(sql, manager);
     const listening = await toolServer.listen(runs.toolServerPort);
     toolServerClose = () =>

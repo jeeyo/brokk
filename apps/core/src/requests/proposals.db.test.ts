@@ -111,7 +111,7 @@ describe.skipIf(!adminUrl)("lane B calendar proposals on PostgreSQL 17", () => {
 
   // ------------------------------------------------------------ helpers
 
-  async function bot(name = "digester"): Promise<string> {
+  async function bot(name = "butler"): Promise<string> {
     const id = await insertBot(core.sql, { name, instructions: "Be brief." });
     await core.sql`
         insert into bot_integration_grants (bot_id, integration, capabilities)
@@ -340,7 +340,7 @@ describe.skipIf(!adminUrl)("lane B calendar proposals on PostgreSQL 17", () => {
   });
 
   it("shows an approval card raised by the second bot during a hand-off in the first bot's conversation", async () => {
-    const first = await bot("digester");
+    const first = await bot("butler");
     const second = await bot("helper");
     const { conv } = await ownerRun(first, "ask helper to plan dinner");
     const handoff = must(

@@ -201,7 +201,7 @@ describe("memory index", () => {
       limits,
     ).text;
     const p = buildPrompt({
-      botName: "digester",
+      botName: "butler",
       origin: "timer",
       at: new Date("2026-11-18T00:00:00Z"),
       timeZone: TZ,
@@ -254,7 +254,7 @@ describe("shared-page card", () => {
     expect(
       toCard(
         row({ after: { title: "t", text: "x", runReadChat: true } }),
-        "digester",
+        "butler",
         ctx,
       ).heading,
     ).toBe(
@@ -266,7 +266,7 @@ describe("shared-page card", () => {
           action: "delete",
           before: { title: "t", text: "x", runReadChat: true },
         }),
-        "digester",
+        "butler",
         ctx,
       ).heading,
     ).toBe(
@@ -282,13 +282,13 @@ describe("shared-page card", () => {
         title: "Old",
         text: "old text",
         links: [{ id: "x", title: "A" }],
-        writerName: "digester",
+        writerName: "butler",
       },
       {
         title: "New",
         text,
         links: [],
-        writerName: "digester",
+        writerName: "butler",
         runReadChat: false,
       },
       ctx,
@@ -304,8 +304,8 @@ describe("shared-page card", () => {
     expect(rows[2]).toEqual({ label: "Links", old: "A", new: "(none)" });
     expect(rows[3]).toEqual({
       label: "Writer bot",
-      old: "digester",
-      new: "digester",
+      old: "butler",
+      new: "butler",
     });
   });
 });

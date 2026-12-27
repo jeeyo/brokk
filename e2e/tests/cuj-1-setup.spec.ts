@@ -1,7 +1,7 @@
 // CUJ 1, setting up: the owner logs in through the login fake, logs in to
 // LINE on the Integrations page (QR code, the fake scans and asks for the
 // PIN, the page shows it, the fake confirms, LINE shows connected), sees the
-// calendar server connected, asks `digester` which calendars exist (the
+// calendar server connected, asks `butler` which calendars exist (the
 // scripted model calls read_caldav_list_collections, then setting_change
 // twice, then answers), confirms both cards, sees the targets on the bot's
 // page, and turns on notifications, which registers this browser with the
@@ -48,7 +48,7 @@ async function caldavOn(page: Page): Promise<boolean> {
 }
 
 atBothWidths(
-  "logs in, connects LINE and the calendar, sets digester's targets and turns on notifications",
+  "logs in, connects LINE and the calendar, sets butler's targets and turns on notifications",
   async ({ page, request }) => {
     const sub = fakeSubscription();
     await page.addInitScript(installFakePush, sub);
@@ -80,18 +80,18 @@ atBothWidths(
     );
     await expectNoSideScroll(page);
 
-    // digester, with the calendar granted and no targets yet.
+    // butler, with the calendar granted and no targets yet.
     const bots = await api<BotSummary[]>(page, "GET", "/api/bots");
-    const digester = bots.find((b) => b.name === "digester");
-    expect(digester, "the digester seed bot").toBeDefined();
-    const id = digester?.id ?? "";
+    const butler = bots.find((b) => b.name === "butler");
+    expect(butler, "the butler seed bot").toBeDefined();
+    const id = butler?.id ?? "";
     await api(page, "PUT", `/api/bots/${id}/grants/caldav`, {
       capabilities: ["read", "action"],
     });
     await api(page, "PATCH", `/api/bots/${id}`, {
       settings: { targetCalendar: null, targetTaskList: null },
     });
-    // Phase 9: digester has one conversation; start this journey with it
+    // Phase 9: butler has one conversation; start this journey with it
     // empty (deleting it leaves the bot a new, empty one).
     const conv = await api<{ id: string }>(
       page,
