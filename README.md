@@ -55,18 +55,13 @@ instructions and schedules, never its conversation, memory or files.
 
 Each is off until you switch it on.
 
-| Integration                                 | What bots read                                | What bots can do, once you approve              |
-| ------------------------------------------- | --------------------------------------------- | ----------------------------------------------- |
-| LINE                                        | Messages and pictures from chats and groups   | Send a message as you, only to chats you picked |
-| Calendar ([Radicale](https://radicale.org)) | Events and tasks                              | Create, change and delete events and tasks      |
-| [FreshRSS](https://freshrss.org)            | New articles from the feeds you follow        | Nothing, read only                              |
-| [Prometheus](https://prometheus.io)         | The metrics you list, such as weather sensors | Nothing, read only                              |
-
-There is also one **skill**, a ready-made script for a bot's shell: activity
-analysis, for GPX and FIT files from runs, hikes and rides.
-
-LINE has no official way to do this. brokk uses LINEJS, an unofficial client,
-and LINE may restrict an account that uses one.
+| Integration                                                   | What bots read                                           | What bots can do, once you approve                                              |
+| ------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| LINE, powered by [LINEJS](https://github.com/evex-dev/linejs) | Messages and pictures from chats and groups              | Send a message as you, only to chats you picked                                 |
+| Calendar ([Radicale](https://radicale.org))                   | Events and tasks                                         | Create, change and delete events and tasks                                      |
+| [FreshRSS](https://freshrss.org)                              | New articles from the feeds you follow                   | Nothing, read only                                                              |
+| [Prometheus](https://prometheus.io)                           | The metrics you list, such as weather sensors            | Nothing, read only                                                              |
+| Activity analysis (a skill, requires a sandbox with a shell)  | GPX and FIT files you attach, from runs, hikes and rides | Nothing to approve: it reports distance, pace, splits, elevation and heart rate |
 
 ## Architecture
 
