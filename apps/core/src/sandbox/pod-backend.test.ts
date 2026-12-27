@@ -237,15 +237,17 @@ describe("the exec call", () => {
   });
 
   async function execServer(
-    answer: (send: (channel: number, text: string) => void) => void,
+    answer: (send: (channel: number, data: string | Buffer) => void) => void,
   ): Promise<{ url: string; seen: string[] }> {
     const seen: string[] = [];
     server = createServer();
     const wss = new WebSocketServer({ server });
     wss.on("connection", (ws, req) => {
       seen.push(req.url ?? "", String(req.headers["sec-websocket-protocol"]));
-      answer((channel, text) =>
-        ws.send(Buffer.concat([Buffer.from([channel]), Buffer.from(text)])),
+      answer((channel, data) =>
+        ws.send(
+          Buffer.concat([Buffer.from([channel]), Buffer.from(data as string)]),
+        ),
       );
       setTimeout(() => ws.close(), 20);
     });
@@ -283,7 +285,19 @@ describe("the exec call", () => {
     });
     expect(seen[0]).toContain("/api/v1/namespaces/ns/pods/pod-1/exec?");
     expect(seen[0]).toContain("command=sh&command=-c&command=echo+hi");
-    expect(seen[1]).toBe("v4.channel.k8s.io");
+    expect(seen[1]).toBe("v5.channel.k8s.io");
+  });
+
+  it("joins an answer sent in pieces, also inside a character", async () => {
+    const text = "ภาษาไทย ".repeat(10_000);
+    const bytes = Buffer.from(text);
+    const { url } = await execServer((send) => {
+      for (let i = 0; i < bytes.length; i += 32_768)
+        send(1, bytes.subarray(i, i + 32_768));
+      send(3, '{"status":"Success"}');
+    });
+    const r = await createKubeApi({ url }).exec("ns", "p", "c", "x", 5000);
+    expect(r.stdout).toBe(text);
   });
 
   it("times out a command that does not finish", async () => {

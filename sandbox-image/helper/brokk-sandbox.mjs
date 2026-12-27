@@ -58,13 +58,17 @@ const LINK_HREF_MAX = 2000;
 const TITLE_MAX = 300;
 const CUT = "[cut]";
 
-function print(value) {
-  process.stdout.write(JSON.stringify(value) + "\n");
+/**
+ * Prints the answer and exits once all of it is written: exiting sooner cut
+ * long answers off.
+ */
+export async function answer(value) {
+  await new Promise((resolve) => process.stdout.write(JSON.stringify(value) + "\n", resolve));
+  process.exit(0);
 }
 
 function fail(code) {
-  print({ error: code });
-  process.exit(0);
+  return answer({ error: code });
 }
 
 export function cut(text, max) {
@@ -218,15 +222,14 @@ async function fetchPage(input) {
     return fail(PAGE_ERRORS.includes(e?.code) ? e.code : "sandbox_error");
   }
   const read = page.read ?? { title: "", text: "", links: [] };
-  print({
+  // Exiting disconnects without closing the browser (the visible one, or the sidecar).
+  return answer({
     url: page.url,
     status: page.status,
     title: cut(read.title, TITLE_MAX),
     text: cut(read.text, maxChars),
     links: read.links.map((l) => ({ text: cut(l.text, LINK_TEXT_MAX), href: cut(l.href, LINK_HREF_MAX) })),
   });
-  // Disconnect without closing the browser (the visible one, or the sidecar).
-  process.exit(0);
 }
 
 // ---------------------------------------------------------------- shell
@@ -295,8 +298,7 @@ async function shell(input) {
   const exitCode = typeof result.code === "number" ? result.code : null;
   // timeout(1) exits 124 when it ended the command, 137 when -k had to kill it.
   const timedOut = exitCode === 124 || exitCode === 137;
-  print({ exitCode, stdout: out.value, stderr: err.value, timedOut });
-  process.exit(0);
+  return answer({ exitCode, stdout: out.value, stderr: err.value, timedOut });
 }
 
 // ---------------------------------------------------------------- put
@@ -344,8 +346,7 @@ async function put(input) {
       await chown(folder, DESKTOP_UID, DESKTOP_GID);
       await chown(file, DESKTOP_UID, DESKTOP_GID);
     }
-    print({ size: (await stat(file)).size });
-    process.exit(0);
+    return await answer({ size: (await stat(file)).size });
   } catch {
     return fail("sandbox_error");
   }

@@ -156,7 +156,10 @@ export function createKubeApi(o: KubeOptions = {}): KubeApi {
       let exitCode: number | null = null;
       let sawStatus = false;
       let settled = false;
-      const ws = new WebSocket(url, ["v4.channel.k8s.io"], {
+      // v5 only (Kubernetes 1.30). Over v4 a node was seen to deliver just
+      // the first piece of the output, at most 32 KiB, and still report
+      // success; a cluster without v5 should fail instead.
+      const ws = new WebSocket(url, ["v5.channel.k8s.io"], {
         ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
         ...(c ? { ca: c } : {}),
         handshakeTimeout: 15_000,
