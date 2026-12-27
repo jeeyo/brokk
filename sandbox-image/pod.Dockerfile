@@ -13,8 +13,8 @@
 #   docker build -f sandbox-image/pod.Dockerfile -t brokk-sandbox-pod sandbox-image
 #
 # Base: Debian bookworm slim, pinned by digest. Added: Node 26.13.1
-# (checksum checked), the helper with its one package (playwright-core, npm
-# ci from helper/package-lock.json; no browser download) and the split
+# (checksum checked), the helper with its own DevTools client (no packages:
+# Playwright is too slow to load on a pod's share of a CPU) and the split
 # proxy. User `desktop` (uid 1000): the helper's paths are the desktop
 # image's, so the tools behave the same in both.
 ARG BASE_IMAGE=docker.io/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
@@ -48,12 +48,11 @@ RUN apt-get update \
 RUN useradd --create-home --uid 1000 --shell /bin/bash desktop
 
 WORKDIR /opt/brokk/helper
-COPY helper/package.json helper/package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
-COPY helper/brokk-sandbox.mjs helper/split-proxy.mjs ./
+COPY helper/brokk-sandbox.mjs helper/devtools.mjs helper/split-proxy.mjs ./
 COPY --chmod=0755 brokk-sandbox /opt/brokk/bin/brokk-sandbox
 COPY --chmod=0755 pod-entry.sh /opt/brokk/entry.sh
 RUN node --check /opt/brokk/helper/brokk-sandbox.mjs \
+    && node --check /opt/brokk/helper/devtools.mjs \
     && node --check /opt/brokk/helper/split-proxy.mjs
 
 ENV PATH=/opt/brokk/bin:$PATH \

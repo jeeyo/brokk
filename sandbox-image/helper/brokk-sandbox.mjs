@@ -148,79 +148,79 @@ export function checkUrl(raw) {
   }
 }
 
+/** Runs in the page: its title, text and first links, already cut to size. */
+function readPage({ linksMax, textMax }) {
+  const text = document.body ? document.body.innerText : "";
+  const links = [];
+  for (const a of Array.from(document.querySelectorAll("a[href]"))) {
+    if (links.length >= linksMax) break;
+    const t = (a.innerText || "").trim();
+    if (!t) continue;
+    links.push({ text: t, href: a.href });
+  }
+  // One more than the limit, so cut() still marks what was cut.
+  return { title: document.title || "", text: text.slice(0, textMax + 1), links };
+}
+
+/** The pod's browser: a fresh context per page, over plain DevTools. */
+async function loadInPod(url, navMs, args) {
+  const { loadPage } = await import("./devtools.mjs");
+  const page = await loadPage({
+    cdpUrl: CDP_URL,
+    url,
+    navMs,
+    quietMs: QUIET_MS,
+    expression: `(${readPage})(${JSON.stringify(args)})`,
+  });
+  return { url: page.url, status: page.status, read: page.value };
+}
+
+/**
+ * The desktop's browser, through Playwright: the default context is the
+ * profile on the bot's volume, so the logins the owner made in remote view
+ * apply.
+ */
+async function loadOnDesktop(url, navMs, args) {
+  const started = Date.now();
+  const { chromium } = await import("playwright-core");
+  const browser = await chromium.connectOverCDP(CDP_URL, { timeout: 10_000 });
+  const page = await browser.contexts()[0].newPage();
+  try {
+    let response;
+    try {
+      response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: navMs });
+    } catch (e) {
+      throw Object.assign(new Error(), { code: e?.name === "TimeoutError" ? "timeout" : "navigation_failed" });
+    }
+    // Up to five more seconds for the network to go quiet, within the limit.
+    const left = navMs - (Date.now() - started);
+    if (left > 0) {
+      await page.waitForLoadState("networkidle", { timeout: Math.min(QUIET_MS, left) }).catch(() => {});
+    }
+    const read = await page.evaluate(readPage, args).catch(() => null);
+    return { url: page.url(), status: response ? response.status() : null, read };
+  } finally {
+    await page.close().catch(() => {});
+  }
+}
+
+const PAGE_ERRORS = ["timeout", "navigation_failed"];
+
 async function fetchPage(input) {
   const url = checkUrl(input?.url);
   if (!url) return fail("bad_url");
   const maxChars = positive(input.maxChars, 40000, 1_000_000);
   const navMs = positive(input.navTimeoutSeconds, 30, 300) * 1000;
-  const started = Date.now();
-
-  let chromium;
-  try {
-    ({ chromium } = await import("playwright-core"));
-  } catch {
-    return fail("sandbox_error");
-  }
-  let browser;
-  try {
-    browser = await chromium.connectOverCDP(CDP_URL, { timeout: 10_000 });
-  } catch {
-    return fail("sandbox_error");
-  }
-  // Desktop: the default context is the profile on the bot's volume, so the
-  // logins the owner made in remote view apply. Pod: a fresh context per
-  // page, closed at the end, so nothing is kept.
-  let context;
-  try {
-    context = POD ? await browser.newContext() : browser.contexts()[0];
-  } catch {
-    context = undefined;
-  }
-  if (!context) return fail("sandbox_error");
   let page;
   try {
-    page = await context.newPage();
-  } catch {
-    return fail("sandbox_error");
-  }
-  let response = null;
-  try {
-    response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: navMs });
+    page = await (POD ? loadInPod : loadOnDesktop)(url, navMs, { linksMax: LINKS_MAX, textMax: maxChars });
   } catch (e) {
-    await page.close().catch(() => {});
-    if (POD) await context.close().catch(() => {});
-    return fail(e?.name === "TimeoutError" ? "timeout" : "navigation_failed");
+    return fail(PAGE_ERRORS.includes(e?.code) ? e.code : "sandbox_error");
   }
-  // Up to five more seconds for the network to go quiet, within the limit.
-  const left = navMs - (Date.now() - started);
-  if (left > 0) {
-    await page.waitForLoadState("networkidle", { timeout: Math.min(QUIET_MS, left) }).catch(() => {});
-  }
-  let read;
-  try {
-    read = await page.evaluate(
-      ({ linksMax }) => {
-        const text = document.body ? document.body.innerText : "";
-        const links = [];
-        for (const a of Array.from(document.querySelectorAll("a[href]"))) {
-          if (links.length >= linksMax) break;
-          const t = (a.innerText || "").trim();
-          if (!t) continue;
-          links.push({ text: t, href: a.href });
-        }
-        return { title: document.title || "", text, links };
-      },
-      { linksMax: LINKS_MAX },
-    );
-  } catch {
-    read = { title: "", text: "", links: [] };
-  }
-  const finalUrl = page.url();
-  await page.close().catch(() => {});
-  if (POD) await context.close().catch(() => {});
+  const read = page.read ?? { title: "", text: "", links: [] };
   print({
-    url: finalUrl,
-    status: response ? response.status() : null,
+    url: page.url,
+    status: page.status,
     title: cut(read.title, TITLE_MAX),
     text: cut(read.text, maxChars),
     links: read.links.map((l) => ({ text: cut(l.text, LINK_TEXT_MAX), href: cut(l.href, LINK_HREF_MAX) })),
