@@ -6,7 +6,10 @@ database, and the integrations you switch on.
 
 ## What you need
 
-- A model server with an OpenAI-compatible address.
+- A model server with an OpenAI-compatible address. Bots run at the same time
+  and brokk doesn't limit their requests, so set there how many it answers at
+  once and let it hold the rest. Waiting counts towards a run's time limit,
+  `core.runDeadlineSeconds`: raise it if runs stop before they finish.
 - [CloudNativePG](https://cloudnative-pg.io)'s operator, or a PostgreSQL 17
   of your own made with character type `C.UTF-8` (`postgresql.create: false`).
 - For sandboxes: a RuntimeClass that isolates pods, such as Kata Containers,

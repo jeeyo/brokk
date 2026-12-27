@@ -73,7 +73,7 @@
     {
       "type": "timeseries",
       "title": "Wait for the first words of a reply",
-      "description": "From your message to the first words of the reply, over the last 24 hours. Includes the queue and any summary the reply waited for.",
+      "description": "From your message to the first words of the reply, over the last 24 hours. Includes waiting for the model server and any summary the reply waited for.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

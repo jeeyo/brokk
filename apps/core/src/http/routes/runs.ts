@@ -1,4 +1,4 @@
-// Runs: the record, the queue, cancel, the event stream and "wrong" marks.
+// Runs: the record, cancel, the event stream and "wrong" marks.
 //
 //   GET    /api/runs               ?botId&origin&status&before&limit  run summaries
 //   GET    /api/runs/{id}          the record, plus traceUrl and logsUrl (Phase 8)

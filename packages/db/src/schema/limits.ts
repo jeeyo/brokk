@@ -1,7 +1,7 @@
 // Phase 11 step 3: per-user limits and sandbox use. The model (one GPU) and
 // the one sandbox are shared by every user; the admin sets each user's
 // limits (a user with no row has the defaults, platform_state
-// `user_limit_defaults`), and the run queue takes turns by user.
+// `user_limit_defaults`).
 import { sql } from "drizzle-orm";
 import {
   check,

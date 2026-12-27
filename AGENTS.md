@@ -63,6 +63,9 @@ Breaking one of these is a bug, even when every test passes.
 - **Lasting actions need the owner's yes.** A tool that writes outside brokk,
   or changes a bot's setup, stores a request; it is carried out after the owner
   confirms the card.
+- **Runs overlap.** Several go on at once, also of one bot. Lock or check
+  before replacing something two runs may write, and never hold a database
+  transaction open while waiting for the model or another service.
 - **Never log content.** No message text, titles, names, addresses or secrets
   in logs, spans or metrics. Use `@brokk/telemetry`, never `console`; it drops
   any field that is not in `packages/telemetry/src/allowed-fields.ts`.

@@ -120,7 +120,7 @@ export interface WorkerDeps extends RunsContext {
     ToolServer,
     "addCheckpointToken" | "removeCheckpointToken" | "setCheckpointSession"
   >;
-  /** How often an idle worker looks at the queue. Default 1 000 ms. */
+  /** How often the worker looks at the queue when nothing wakes it. Default 1 000 ms. */
   pollMs?: number;
   /** How often owner replies are read while streaming. Default 1 000 ms. */
   streamMs?: number;

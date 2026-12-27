@@ -30,7 +30,7 @@
 //   brokk.checkpoints             counter, by outcome, checkpoint.cause
 //   brokk.checkpoint.duration     histogram in ms, same attributes
 //   brokk.reply.first_text        histogram in ms: an owner's message to the
-//                                 first words of its reply, queue included
+//                                 first words of its reply, waiting included
 //   brokk.harness.up              gauge 0 or 1
 //   brokk.harness.cleanup_failures counter, by error.type
 
