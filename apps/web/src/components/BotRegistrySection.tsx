@@ -37,11 +37,14 @@ import { Link } from "./Link";
 import { Notice, Problem } from "./Notice";
 import { Pill } from "./Pill";
 import {
+  askingTriggers,
+  askingWatches,
   ChatsPicker,
   ContentView,
   NeedsChecklist,
   scheduleWords,
   useGrantContext,
+  watchWords,
 } from "./RegistryParts";
 import { Section } from "./Section";
 
@@ -93,9 +96,9 @@ export function BotRegistrySection({
         </div>
       ) : (
         <p className="m-0 text-sm text-muted-foreground">
-          Publishing shares its instructions, timers and triggers, and what it
-          needs, so others can install their own copy. Never its conversation,
-          memory, files or anything from your integrations.
+          Publishing shares its instructions, timers, triggers and watches, and
+          what it needs, so others can install their own copy. Never its
+          conversation, memory, files or anything from your integrations.
         </p>
       )}
       {published?.status !== "removed" && (
@@ -217,11 +220,18 @@ function PublishForm({
         </DialogDescription>
       </DialogHeader>
       <Notice>
-        Read the instructions and each timer and trigger for anything personal
-        (names, addresses, your habits) before you publish. Your chats are never
-        shared: a trigger that lists chats asks each installer to pick their
-        own.
+        Read the instructions and each timer, trigger and watch for anything
+        personal (names, addresses, your habits) before you publish. Your chats
+        are never shared: a trigger or watch that lists chats asks each
+        installer to pick their own. A watch looks for the installer's name
+        instead of yours.
       </Notice>
+      {preview.watchesLeftOut.length > 0 && (
+        <Notice>
+          Left out, because they look at something only you have:{" "}
+          {preview.watchesLeftOut.join(", ")}.
+        </Notice>
+      )}
       {preview.unchanged && (
         <Problem>Nothing changed since version {preview.number - 1}.</Problem>
       )}
@@ -310,6 +320,7 @@ function UpdateForm({
   const [preview, setPreview] = useState<ApiUpdatePreview | "failed">();
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [chats, setChats] = useState<(string[] | null)[]>([]);
+  const [watchChats, setWatchChats] = useState<(string[] | null)[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
 
@@ -320,6 +331,7 @@ function UpdateForm({
         if (cancelled) return;
         setPreview(p);
         setChats(p.chats);
+        setWatchChats(p.watchChats);
       },
       () => !cancelled && setPreview("failed"),
     );
@@ -340,7 +352,8 @@ function UpdateForm({
   const anyChanged =
     preview.changed.instructions ||
     preview.changed.timers ||
-    preview.changed.triggers;
+    preview.changed.triggers ||
+    preview.changed.watches;
 
   const accept = async () => {
     setBusy(true);
@@ -351,6 +364,7 @@ function UpdateForm({
         preview.to.number,
         tickedNeeds(items, ticked),
         chats,
+        watchChats,
       );
       toast.success(
         out.leftOut.length > 0
@@ -384,8 +398,8 @@ function UpdateForm({
           Update from version {preview.from} to {preview.to.number}
         </DialogTitle>
         <DialogDescription>
-          An update is taken whole: its instructions, timers and triggers
-          replace this bot's, together.
+          An update is taken whole: its instructions, timers, triggers and
+          watches replace this bot's, together.
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-1">
@@ -425,6 +439,15 @@ function UpdateForm({
           number={preview.to.number}
         />
       </Part>
+      {next.watches && (
+        <Part title="Watches" changed={preview.changed.watches}>
+          <Columns
+            now={(preview.current.watches ?? []).map(watchWords)}
+            next={next.watches.map(watchWords)}
+            number={preview.to.number}
+          />
+        </Part>
+      )}
       <details>
         <summary className="cursor-pointer text-sm">
           Everything version {preview.to.number} holds
@@ -450,7 +473,16 @@ function UpdateForm({
           </p>
         </div>
       )}
-      <ChatsPicker triggers={next.triggers} chats={chats} onChange={setChats} />
+      <ChatsPicker
+        items={askingTriggers(next)}
+        chats={chats}
+        onChange={setChats}
+      />
+      <ChatsPicker
+        items={askingWatches(next)}
+        chats={watchChats}
+        onChange={setWatchChats}
+      />
       {problem && <Problem>{problem}</Problem>}
       <div className="grid gap-2 wide:flex wide:flex-row-reverse wide:flex-wrap">
         <Button

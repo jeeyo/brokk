@@ -24,12 +24,13 @@ export interface PublishInput {
 export interface RegistryApi {
   registry(all?: boolean): Promise<ApiRegistryItem[]>;
   registryBot(id: string): Promise<ApiRegistryBot>;
-  /** The user's recent chats of one integration, to fill a trigger's chats. */
+  /** The user's recent chats of one integration, to fill a trigger's or watch's chats. */
   registryChats(integration: string): Promise<ApiChatChoice[]>;
   install(
     versionId: string,
     grants: ApiRegistryNeeds,
     chats: (string[] | null)[],
+    watchChats: (string[] | null)[],
   ): Promise<ApiInstallResult>;
   publishPreview(botId: string): Promise<ApiPublishPreview>;
   publish(botId: string, input: PublishInput): Promise<ApiRegistryBot>;
@@ -40,6 +41,7 @@ export interface RegistryApi {
     version: number,
     grants: ApiRegistryNeeds,
     chats: (string[] | null)[],
+    watchChats: (string[] | null)[],
   ): Promise<ApiInstallResult>;
   dismissUpdate(botId: string, version: number): Promise<void>;
   setDeprecated(
@@ -60,16 +62,22 @@ export function registryApi(json: JsonCall): RegistryApi {
     registryBot: (r) => json("GET", `/api/registry/bots/${id(r)}`),
     registryChats: (integration) =>
       json("GET", `/api/registry/chats${query({ integration })}`),
-    install: (v, grants, chats) =>
+    install: (v, grants, chats, watchChats) =>
       json("POST", `/api/registry/versions/${id(v)}/install`, {
         grants,
         chats,
+        watchChats,
       }),
     publishPreview: (b) => json("GET", `/api/bots/${id(b)}/publish`),
     publish: (b, input) => json("POST", `/api/bots/${id(b)}/publish`, input),
     updatePreview: (b) => json("GET", `/api/bots/${id(b)}/update`),
-    update: (b, version, grants, chats) =>
-      json("POST", `/api/bots/${id(b)}/update`, { version, grants, chats }),
+    update: (b, version, grants, chats, watchChats) =>
+      json("POST", `/api/bots/${id(b)}/update`, {
+        version,
+        grants,
+        chats,
+        watchChats,
+      }),
     dismissUpdate: (b, version) =>
       json("POST", `/api/bots/${id(b)}/update/dismiss`, { version }),
     setDeprecated: (v, deprecated) =>

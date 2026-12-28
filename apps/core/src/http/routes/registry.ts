@@ -4,13 +4,13 @@
 //   GET    /api/registry                          listed bots (?all=true: the admin's view, with unpublished and removed)
 //   GET    /api/registry/bots/{id}                one, with its versions
 //   GET    /api/registry/chats?integration=x      the user's recent chats of x, to fill a trigger's chats
-//   POST   /api/registry/versions/{id}/install    { grants, chats? } -> 201 { bot, leftOut }
+//   POST   /api/registry/versions/{id}/install    { grants, chats?, watchChats? } -> 201 { bot, leftOut }
 //
 // A bot's owner (the bot's `:id` is checked as for every bot route):
 //   GET    /api/bots/{id}/publish                 what publishing would share
 //   POST   /api/bots/{id}/publish                 { name?, description?, notes? } -> the registry bot
 //   GET    /api/bots/{id}/update                  the update screen: notes, current parts, changes, new needs
-//   POST   /api/bots/{id}/update                  { version, grants, chats? } -> { bot, leftOut }; whole or nothing
+//   POST   /api/bots/{id}/update                  { version, grants, chats?, watchChats? } -> { bot, leftOut }; whole or nothing
 //   POST   /api/bots/{id}/update/dismiss          { version } -> 204
 //
 // The publisher or the admin (403 for anyone else):

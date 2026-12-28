@@ -1,7 +1,7 @@
 // What a published version holds, made from a bot (Phase 11 step 5): its
-// instructions, timers, triggers and needs. Never its conversation, memory,
+// instructions, timers, triggers, watches and needs. Never its conversation, memory,
 // files, settings or internal access, nor anything that names the publisher's
-// chats or people: a trigger's chat lists become a "which chats?" the
+// chats or people: a trigger's or watch's chat lists become a "which chats?" the
 // installer fills in.
 //
 // Also the comparisons an update needs: which parts the user changed since
@@ -12,11 +12,20 @@ import type {
   RegistryNeeds,
   RegistryTimer,
   RegistryTrigger,
+  RegistryWatch,
 } from "@brokk/db";
 import type { TimerRow, TriggerRow } from "../schedules/store.js";
+import type { WatchRow } from "../watches/store.js";
 import type { ChangedParts } from "./types.js";
+import { watchOf, type WatchPublisher } from "./watches.js";
 
-export type { RegistryContent, RegistryNeeds, RegistryTimer, RegistryTrigger };
+export type {
+  RegistryContent,
+  RegistryNeeds,
+  RegistryTimer,
+  RegistryTrigger,
+  RegistryWatch,
+};
 
 export const REGISTRY_NAME_MAX = 40;
 export const DESCRIPTION_MAX = 200;
@@ -70,19 +79,22 @@ export function triggerOf(t: TriggerRow): RegistryTrigger {
   };
 }
 
-/** The content a bot would publish now. */
+/** The content a bot would publish now. A watch that cannot be shared is not in it. */
 export function contentOf(bot: {
   instructions: string;
   grants: readonly { integration: string; capabilities: readonly string[] }[];
   toolGrants: readonly string[];
   timers: readonly TimerRow[];
   triggers: readonly TriggerRow[];
+  watches: readonly WatchRow[];
+  publisher: WatchPublisher;
 }): RegistryContent {
   return {
     instructions: bot.instructions,
     needs: needsOf(bot.grants, bot.toolGrants),
     timers: bot.timers.map(timerOf),
     triggers: bot.triggers.map(triggerOf),
+    watches: bot.watches.flatMap((w) => watchOf(w, bot.publisher) ?? []),
   };
 }
 
@@ -125,6 +137,8 @@ const triggerKey = (t: RegistryTrigger) => ({
   enabled: t.enabled,
 });
 
+const watchKey = (w: RegistryWatch) => ({ ...w, needsChats: null });
+
 /** Which parts of `now` differ from what the bot was installed with. */
 export function changedParts(
   installed: RegistryContent,
@@ -134,6 +148,7 @@ export function changedParts(
     instructions: installed.instructions !== now.instructions,
     timers: !sameList(installed.timers, now.timers, (t) => t),
     triggers: !sameList(installed.triggers, now.triggers, triggerKey),
+    watches: !sameList(installed.watches ?? [], now.watches ?? [], watchKey),
   };
 }
 
@@ -144,9 +159,11 @@ export function sameContent(prev: RegistryContent, next: RegistryContent) {
     !c.instructions &&
     !c.timers &&
     !c.triggers &&
+    !c.watches &&
     sameList([prev.needs.integrations], [next.needs.integrations], (x) => x) &&
     sameList(prev.needs.tools, next.needs.tools, (x) => x) &&
-    sameList(prev.triggers, next.triggers, (t) => t.needsChats)
+    sameList(prev.triggers, next.triggers, (t) => t.needsChats) &&
+    sameList(prev.watches ?? [], next.watches ?? [], (w) => w.needsChats)
   );
 }
 

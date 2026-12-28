@@ -1,7 +1,7 @@
 // Phase 11 step 5: one published bot (/registry/{id}): its versions with
 // their notes, what each holds, and Install, which makes the user's own copy
 // after they choose what it may use (nothing is ticked to start) and pick
-// the chats its triggers ask for. The publisher (or the admin) deprecates a
+// the chats its triggers and watches ask for. The publisher (or the admin) deprecates a
 // version or unpublishes the bot; the admin removes a bot or a version.
 // Installed copies keep working whatever happens here.
 
@@ -25,6 +25,8 @@ import { Problem } from "../components/Notice";
 import { Meta } from "../components/Meta";
 import { Pill } from "../components/Pill";
 import {
+  askingTriggers,
+  askingWatches,
   ChatsPicker,
   ContentView,
   NeedsChecklist,
@@ -231,6 +233,9 @@ function InstallForm({
   const [chats, setChats] = useState<(string[] | null)[]>(
     version.content.triggers.map(() => null),
   );
+  const [watchChats, setWatchChats] = useState<(string[] | null)[]>(
+    (version.content.watches ?? []).map(() => null),
+  );
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
   const items = needItems(version.content.needs);
@@ -243,6 +248,7 @@ function InstallForm({
         version.id,
         tickedNeeds(items, ticked),
         chats,
+        watchChats,
       );
       toast.success(
         out.leftOut.length > 0
@@ -271,8 +277,8 @@ function InstallForm({
         <DialogDescription>
           This makes your own copy. Read its instructions above first. Tick only
           what you want it to use: nothing is allowed until you tick it, and it
-          reads only your own integrations. Its timers and triggers start as
-          published.
+          reads only your own integrations. Its timers, triggers and watches
+          start as published.
         </DialogDescription>
       </DialogHeader>
       {version.deprecated && (
@@ -289,9 +295,14 @@ function InstallForm({
         sandbox={grantContext.sandbox}
       />
       <ChatsPicker
-        triggers={version.content.triggers}
+        items={askingTriggers(version.content)}
         chats={chats}
         onChange={setChats}
+      />
+      <ChatsPicker
+        items={askingWatches(version.content)}
+        chats={watchChats}
+        onChange={setWatchChats}
       />
       {problem && <Problem>{problem}</Problem>}
       <div className="grid gap-2 wide:flex wide:flex-row-reverse">

@@ -1150,6 +1150,7 @@ export function createServices(d: ServiceDeps): Services {
           }
         : {}),
       triggerCollectSeconds: d.config.triggerCollectSeconds,
+      timeZone: d.config.timeZone,
     }),
   };
 }

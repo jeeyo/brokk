@@ -159,4 +159,5 @@ export type {
 export type {
   RegistryTimer as ApiRegistryTimer,
   RegistryTrigger as ApiRegistryTrigger,
+  RegistryWatch as ApiRegistryWatch,
 } from "@brokk/db";

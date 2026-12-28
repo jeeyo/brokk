@@ -7,6 +7,10 @@
 
 import { randomBytes } from "node:crypto";
 import { createDb, runMigrations, type DbClient } from "@brokk/db";
+import {
+  CALDAV_DECLARATION,
+  FRESHRSS_DECLARATION,
+} from "@brokk/integration-api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { OidcLogin } from "../auth/oidc.js";
@@ -20,6 +24,7 @@ import { noRunInstruments } from "../observe/instruments.js";
 import { createServices } from "../runs/create-services.js";
 import { RunEventBus } from "../runs/events.js";
 import { testConfig } from "../test-support.js";
+import { setWatchAccess } from "../watches/access.js";
 import type {
   InstallResult,
   PublishPreview,
@@ -120,6 +125,7 @@ describe.skipIf(!adminUrl)("the registry on PostgreSQL 17", () => {
   }, 60_000);
 
   afterAll(async () => {
+    setWatchAccess(undefined);
     await app?.close();
     await core?.close();
     await admin?.sql.unsafe(`drop database if exists ${database} with (force)`);
@@ -566,5 +572,136 @@ describe.skipIf(!adminUrl)("the registry on PostgreSQL 17", () => {
         })
       ).statusCode,
     ).toBe(403);
+  });
+
+  it("shares watches for the installer's own name and chats, and an update replaces them", async () => {
+    setWatchAccess({
+      names: () => ["freshrss", "caldav"],
+      declaration: (n) =>
+        ({ freshrss: FRESHRSS_DECLARATION, caldav: CALDAV_DECLARATION })[n],
+      read: async () => ({}),
+    });
+    const src = (
+      await call(adminCookie, "POST", "/api/bots", {
+        name: "Watcher",
+        instructions: "Watch.",
+      })
+    ).json<BotView>().id;
+    const publish = (notes: string) =>
+      call(adminCookie, "POST", `/api/bots/${src}/publish`, {
+        description: "Watches.",
+        notes,
+      });
+    await call(adminCookie, "PUT", `/api/bots/${src}/grants/freshrss`, {
+      capabilities: ["events", "read"],
+    });
+    // As a version from before watches were shared.
+    const listing = (await publish("One.")).json<RegistryBotView>();
+    await core.sql`
+      update registry_versions set content = content - 'watches'
+      where registry_bot_id = ${listing.id}`;
+    const v1 = listing.versions[0]?.id as string;
+    const grants = {
+      integrations: { freshrss: ["events", "read"] },
+      tools: [],
+    };
+    const copy = (
+      await call(beeCookie, "POST", `/api/registry/versions/${v1}/install`, {
+        grants,
+      })
+    ).json<InstallResult>().bot;
+    expect(copy.watches).toEqual([]);
+    const watch = (cookie: string, bot: string, body: object) =>
+      call(cookie, "POST", `/api/bots/${bot}/watches`, {
+        label: "Needs you",
+        source: {
+          kind: "events",
+          integration: "freshrss",
+          filter: { chatIds: ["owner/feed/1"] },
+        },
+        choices: ["asks Owner a question"],
+        instruction: "Tell me.",
+        ...body,
+      });
+    // The user's own watch, which an old version leaves alone.
+    expect(
+      (
+        await watch(beeCookie, copy.id, {
+          choices: ["asks Bee something"],
+          ownerNames: ["Bumble"],
+          source: {
+            kind: "events",
+            integration: "freshrss",
+            filter: { chatIds: ["bee/feed/9"] },
+          },
+        })
+      ).statusCode,
+    ).toBe(201);
+    await call(adminCookie, "PATCH", `/api/bots/${src}`, {
+      instructions: "Watch well.",
+    });
+    const v2 = (await publish("Two.")).json<RegistryBotView>().versions[0];
+    await core.sql`
+      update registry_versions set content = content - 'watches'
+      where id = ${v2?.id as string}`;
+    const updateTo = async (version: number, over: object = {}) =>
+      (
+        await call(beeCookie, "POST", `/api/bots/${copy.id}/update`, {
+          version,
+          grants: { integrations: {}, tools: [] },
+          ...over,
+        })
+      ).json<InstallResult>();
+    const previewOf = async () =>
+      (
+        await call(beeCookie, "GET", `/api/bots/${copy.id}/update`)
+      ).json<UpdatePreview>();
+    expect((await previewOf()).changed.watches).toBe(false);
+    expect((await updateTo(2)).bot.watches).toHaveLength(1);
+
+    // Version 3 has a watch.
+    expect(
+      (await watch(adminCookie, src, { ownerNames: ["Boss"] })).statusCode,
+    ).toBe(201);
+    const v3 = (await publish("Three.")).json<RegistryBotView>().versions[0];
+    expect(v3?.content.watches).toMatchObject([
+      { needsChats: true, choices: ["asks {owner} a question"] },
+    ]);
+    expect(JSON.stringify(v3?.content)).not.toMatch(/owner\/feed|Boss/);
+    const preview = await previewOf();
+    expect(preview.changed.watches).toBe(true);
+    expect(preview.watchChats).toEqual([["bee/feed/9"]]);
+    const updated = await updateTo(3, { watchChats: preview.watchChats });
+    expect(updated.leftOut).toEqual([]);
+    // The names the user gave their watch of the same label stay.
+    expect(updated.bot.watches).toMatchObject([
+      {
+        choices: ["asks Bee a question"],
+        ownerNames: ["Bumble"],
+        enabled: true,
+        source: { filter: { chatIds: ["bee/feed/9"] } },
+      },
+    ]);
+
+    // A new copy: off with no chats picked, left out without the grant.
+    const install = async (body: object) =>
+      (
+        await call(
+          beeCookie,
+          "POST",
+          `/api/registry/versions/${v3?.id}/install`,
+          body,
+        )
+      ).json<InstallResult>();
+    expect((await install({ grants })).bot.watches).toMatchObject([
+      { enabled: false, choices: ["asks Bee a question"] },
+    ]);
+    const without = await install({
+      grants: { integrations: { freshrss: ["read"] }, tools: [] },
+    });
+    expect(without.leftOut).toEqual(["Needs you"]);
+    expect(without.bot.watches).toEqual([]);
+    setWatchAccess(undefined);
+    expect((await install({ grants })).leftOut).toEqual(["Needs you"]);
   });
 });

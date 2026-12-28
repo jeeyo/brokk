@@ -2,19 +2,20 @@
 // published bots, installing a version as the user's own new bot, and
 // updates.
 //
-// - Publishing shares the bot's instructions, timers, triggers (without the
-//   publisher's chats) and needs. A version is never changed; publishing
+// - Publishing shares the bot's instructions, timers, triggers and watches
+//   (without the publisher's chats or name) and needs. A version is never changed; publishing
 //   again makes the next number. Publishing the same content again is
 //   refused (`conflict`, field `content`).
 // - Installing makes the user's own bot. The installer grants each need or
-//   not (nothing by default); a skill only with the shell. A trigger whose
+//   not (nothing by default); a skill only with the shell. A trigger or watch whose
 //   chats the installer leaves empty starts off; one that cannot be made
 //   (its integration not granted `events`, or LINE triggers off) is left out
 //   and named in the answer. A name the user already has becomes "Name 2".
-// - An update is taken whole (decision 3): the instructions, every timer and
-//   every trigger are replaced together, and every need the bot does not
+// - An update is taken whole (decision 3): the instructions, every timer,
+//   every trigger and every watch are replaced together, and every need the bot does not
 //   hold yet must be granted with it, or nothing changes (`bad_input`, field
-//   `grants`). Grants the bot already holds stay.
+//   `grants`). Grants the bot already holds stay. A version from before
+//   watches were shared leaves the bot's watches alone.
 // - The publisher (or the admin) deprecates a version or unpublishes the
 //   bot; the admin removes a bot or a version. Installed copies keep working
 //   either way; an unpublished or removed bot offers no updates.
@@ -34,6 +35,10 @@ import {
 import { SANDBOX_GRANTS } from "../sandbox/state.js";
 import * as sched from "../schedules/store.js";
 import { ServiceError, type BotView } from "../services.js";
+import { displayNameOf } from "../users/store.js";
+import { watchAccess } from "../watches/access.js";
+import * as watch from "../watches/store.js";
+import { watchTimings } from "../watches/timing.js";
 import {
   changedParts,
   contentOf,
@@ -48,7 +53,9 @@ import {
   type RegistryContent,
   type RegistryNeeds,
   type RegistryTrigger,
+  type RegistryWatch,
 } from "./content.js";
+import { watchBody, watchOf, type WatchPublisher } from "./watches.js";
 import type {
   BotRegistryView,
   ChatChoice,
@@ -75,6 +82,7 @@ export interface RegistryDeps {
     toolGrants: readonly string[],
   ) => Promise<void>;
   triggerCollectSeconds: number;
+  timeZone: string;
 }
 
 const CHAT_IDS_MAX = 50;
@@ -147,11 +155,11 @@ function grantsOf(v: unknown): RegistryNeeds {
   return { integrations, tools: [...new Set(tools as string[])].sort() };
 }
 
-/** A body's `chats`: one entry per trigger, null or 1 to 50 chat ids. */
-function chatsOf(v: unknown, triggers: number): (string[] | null)[] {
+/** A body's `chats` or `watchChats`: one entry per trigger or watch, null or 1 to 50 chat ids. */
+function chatsOf(v: unknown, field: string, most: number): (string[] | null)[] {
   if (v === undefined || v === null) return [];
-  if (!Array.isArray(v) || v.length > triggers)
-    throw new ServiceError("bad_input", "chats");
+  if (!Array.isArray(v) || v.length > most)
+    throw new ServiceError("bad_input", field);
   return v.map((c) => {
     if (c === null) return null;
     if (
@@ -159,7 +167,7 @@ function chatsOf(v: unknown, triggers: number): (string[] | null)[] {
       c.length > CHAT_IDS_MAX ||
       c.some((x) => typeof x !== "string" || x.length < 1 || x.length > 200)
     )
-      throw new ServiceError("bad_input", "chats");
+      throw new ServiceError("bad_input", field);
     return c.length === 0 ? null : [...new Set(c as string[])];
   });
 }
@@ -261,6 +269,17 @@ export function createRegistryService(d: RegistryDeps): RegistryService {
     return v;
   };
 
+  const ownerNameOf = async (q: Q, userId: string) =>
+    (await displayNameOf(q, userId)) ?? "the owner";
+
+  const publisherOf = async (
+    q: Q,
+    row: bots.BotRowRaw,
+  ): Promise<WatchPublisher> => ({
+    ownerName: await ownerNameOf(q, row.user_id),
+    declaration: (name) => watchAccess()?.declaration(name),
+  });
+
   /** The bot's current parts, as they would be published. */
   const currentContent = async (q: Q, row: bots.BotRowRaw) =>
     contentOf({
@@ -269,6 +288,8 @@ export function createRegistryService(d: RegistryDeps): RegistryService {
       toolGrants: row.tool_grants,
       timers: await sched.botTimers(q, row.id),
       triggers: await sched.botTriggers(q, row.id),
+      watches: await watch.botWatches(q, row.id),
+      publisher: await publisherOf(q, row),
     });
 
   /** The newest version a bot installed from the registry is offered, or undefined. */
@@ -352,6 +373,54 @@ export function createRegistryService(d: RegistryDeps): RegistryService {
       made.push({ ...t, enabled });
     }
     return { triggers: made, leftOut };
+  };
+
+  /**
+   * Makes the version's watches on the bot, for its owner. Answers as
+   * `makeSchedules` does. `ownerNames`: the other names an earlier watch of
+   * the same label had, which an update keeps.
+   */
+  const makeWatches = async (
+    tx: Q,
+    botId: string,
+    userId: string,
+    watches: readonly RegistryWatch[],
+    chats: readonly (string[] | null)[],
+    ownerNames: ReadonlyMap<string, string[]> = new Map(),
+  ) => {
+    const made: RegistryWatch[] = [];
+    const leftOut: string[] = [];
+    const ownerName = await ownerNameOf(tx, userId);
+    const timings = await watchTimings(tx);
+    for (const [i, w] of watches.entries()) {
+      const body = watchBody(w, {
+        ownerName,
+        ownerNames: [],
+        chatIds: w.needsChats ? (chats[i] ?? null) : null,
+      });
+      let v: watch.WatchValues;
+      try {
+        v = watch.watchValues(
+          { ...body, ownerNames: ownerNames.get(body.label) ?? [] },
+          d.timeZone,
+          timings,
+        );
+      } catch (err) {
+        // Watches are off here, or the integration is not run or has changed.
+        if (err instanceof ServiceError && err.code === "bad_input") {
+          leftOut.push(body.label);
+          continue;
+        }
+        throw err;
+      }
+      if (!(await watch.mayWatch(tx, botId, v.source))) {
+        leftOut.push(body.label);
+        continue;
+      }
+      await watch.insertWatch(tx, botId, v);
+      made.push({ ...w, everyMinutes: v.everyMinutes, enabled: v.enabled });
+    }
+    return { watches: made, leftOut };
   };
 
   /** Adds integration grants (keeping what the bot holds); a skill only with the shell. */
@@ -443,12 +512,17 @@ export function createRegistryService(d: RegistryDeps): RegistryService {
     },
 
     async install(viewer, versionId, input) {
-      const body = only(input, ["grants", "chats"]);
+      const body = only(input, ["grants", "chats", "watchChats"]);
       const grants = grantsOf(body["grants"]);
       const out = await sql.begin(async (tx) => {
         const v = await versionFor(tx, viewer, versionId);
         const c = v.content;
-        const chats = chatsOf(body["chats"], c.triggers.length);
+        const chats = chatsOf(body["chats"], "chats", c.triggers.length);
+        const watchChats = chatsOf(
+          body["watchChats"],
+          "watchChats",
+          c.watches?.length ?? 0,
+        );
         // Only what the version asks for, nothing more.
         for (const [name, caps] of Object.entries(grants.integrations)) {
           const asked = c.needs.integrations[name] ?? [];
@@ -476,16 +550,28 @@ export function createRegistryService(d: RegistryDeps): RegistryService {
           await tx`update bots set tool_grants = ${grants.tools}::text[] where id = ${botId}`;
         await addGrants(tx, botId, grants.integrations);
         const made = await makeSchedules(tx, botId, c, chats);
+        const seen = await makeWatches(
+          tx,
+          botId,
+          viewer.id,
+          c.watches ?? [],
+          watchChats,
+        );
         await setRegistry(tx, botId, v.registry_bot_id, v.number, {
           ...c,
           triggers: made.triggers,
+          ...(c.watches ? { watches: seen.watches } : {}),
         });
         await mark(
           tx,
           botId,
           `Installed from the registry: ${rb?.name ?? name}, version ${v.number}.`,
         );
-        return { botId, tools: grants.tools, leftOut: made.leftOut };
+        return {
+          botId,
+          tools: grants.tools,
+          leftOut: [...made.leftOut, ...seen.leftOut],
+        };
       });
       if (out.tools.length > 0) await d.claimForGrants?.(out.botId, out.tools);
       return { bot: await d.botView(out.botId), leftOut: out.leftOut };
@@ -494,6 +580,10 @@ export function createRegistryService(d: RegistryDeps): RegistryService {
     async publishPreview(botId) {
       const row = await ownBot(sql, botId);
       const content = await currentContent(sql, row);
+      const publisher = await publisherOf(sql, row);
+      const watchesLeftOut = (await watch.botWatches(sql, row.id))
+        .filter((w) => watchOf(w, publisher) === undefined)
+        .map((w) => w.label);
       const [rb] = await sql<
         {
           id: string;
@@ -517,6 +607,7 @@ export function createRegistryService(d: RegistryDeps): RegistryService {
         name: rb?.name ?? row.name,
         description: rb?.description ?? "",
         content,
+        watchesLeftOut,
         unchanged: newest !== undefined && sameContent(newest.content, content),
       } satisfies PublishPreview;
     },
@@ -603,22 +694,47 @@ export function createRegistryService(d: RegistryDeps): RegistryService {
           t.filter.chatIds,
         ]),
       );
+      const watchChatIds = new Map(
+        (await watch.botWatches(sql, row.id)).map((w) => [
+          w.label,
+          w.source.kind === "events" ? w.source.filter.chatIds : null,
+        ]),
+      );
+      const filled = {
+        ownerName: await ownerNameOf(sql, row.user_id),
+        ownerNames: [],
+        chatIds: null,
+      };
       return {
         from: row.registry_version,
         to: versionView(v),
         current,
-        changed: row.registry_content
-          ? changedParts(row.registry_content, current)
-          : { instructions: true, timers: true, triggers: true },
+        changed: {
+          ...(row.registry_content
+            ? changedParts(row.registry_content, current)
+            : {
+                instructions: true,
+                timers: true,
+                triggers: true,
+                watches: true,
+              }),
+          // A version without watches replaces none.
+          ...(v.content.watches ? {} : { watches: false }),
+        },
         newNeeds: newNeeds(v.content.needs, installedNeeds(row), held),
         chats: v.content.triggers.map((t) =>
           t.needsChats ? (byLabel.get(t.label) ?? null) : null,
+        ),
+        watchChats: (v.content.watches ?? []).map((w) =>
+          w.needsChats
+            ? (watchChatIds.get(watchBody(w, filled).label) ?? null)
+            : null,
         ),
       } satisfies UpdatePreview;
     },
 
     async update(botId, input) {
-      const body = only(input, ["version", "grants", "chats"]);
+      const body = only(input, ["version", "grants", "chats", "watchChats"]);
       const number = body["version"];
       if (typeof number !== "number" || !Number.isInteger(number))
         throw new ServiceError("bad_input", "version");
@@ -635,7 +751,12 @@ export function createRegistryService(d: RegistryDeps): RegistryService {
         if (!v || v.number <= row.registry_version)
           throw new ServiceError("conflict", "version");
         const c = v.content;
-        const chats = chatsOf(body["chats"], c.triggers.length);
+        const chats = chatsOf(body["chats"], "chats", c.triggers.length);
+        const watchChats = chatsOf(
+          body["watchChats"],
+          "watchChats",
+          c.watches?.length ?? 0,
+        );
         // All or nothing: exactly the needs this version adds.
         const held = needsOf(await bots.grants(tx, row.id), row.tool_grants);
         const wanted = newNeeds(c.needs, installedNeeds(row), held);
@@ -653,9 +774,23 @@ export function createRegistryService(d: RegistryDeps): RegistryService {
         await tx`delete from timers where bot_id = ${row.id}`;
         await tx`delete from triggers where bot_id = ${row.id}`;
         const made = await makeSchedules(tx, row.id, c, chats);
+        let seen: Awaited<ReturnType<typeof makeWatches>> | undefined;
+        if (c.watches) {
+          const before = await watch.botWatches(tx, row.id);
+          await tx`delete from watches where bot_id = ${row.id}`;
+          seen = await makeWatches(
+            tx,
+            row.id,
+            row.user_id,
+            c.watches,
+            watchChats,
+            new Map(before.map((w) => [w.label, w.owner_names])),
+          );
+        }
         await setRegistry(tx, row.id, row.registry_bot_id, v.number, {
           ...c,
           triggers: made.triggers,
+          ...(seen ? { watches: seen.watches } : {}),
         });
         await mark(
           tx,
@@ -666,7 +801,7 @@ export function createRegistryService(d: RegistryDeps): RegistryService {
           botId: row.id,
           tools,
           newTools: grants.tools.length > 0,
-          leftOut: made.leftOut,
+          leftOut: [...made.leftOut, ...(seen?.leftOut ?? [])],
         };
       });
       if (out.newTools) await d.claimForGrants?.(out.botId, out.tools);

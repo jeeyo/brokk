@@ -1,6 +1,6 @@
 // Phase 11 step 5: the pieces the registry's screens share: a version's
-// content as a person reads it, the needs as tick boxes, and a trigger's
-// "which chats?".
+// content as a person reads it, the needs as tick boxes, and a trigger's or
+// watch's "which chats?".
 //
 // Published instructions come from another user: they are drawn as every
 // bot's are (Markdown, no HTML or images; a link opens only after the sheet
@@ -12,7 +12,7 @@ import type {
   ApiChatChoice,
   ApiRegistryContent,
   ApiRegistryNeeds,
-  ApiRegistryTrigger,
+  ApiRegistryWatch,
 } from "../api/phase3";
 import { needItems, type NeedItem } from "../api/registry";
 import { sandboxApi } from "../api/sandbox";
@@ -68,7 +68,16 @@ export function scheduleWords(s: { times: string[]; days: string[] | null }) {
 
 const record = "grid min-w-0 gap-1 rounded-lg border p-3 wrap-anywhere";
 
-/** A version's instructions, timers and triggers. */
+/** A published watch's text: `{owner}` is filled with the installer's name. */
+function ownerWords(text: string): string {
+  return text.replaceAll("{owner}", "(your name)");
+}
+
+export function watchWords(w: ApiRegistryWatch): string {
+  return `${ownerWords(w.label)}: on ${displayName(w.source.integration)}, every ${w.everyMinutes} min`;
+}
+
+/** A version's instructions, timers, triggers and watches. */
 export function ContentView({ content }: { content: ApiRegistryContent }) {
   return (
     <div className="grid gap-3">
@@ -119,6 +128,33 @@ export function ContentView({ content }: { content: ApiRegistryContent }) {
           </div>
         ))}
       </div>
+      {/* A version from before watches were shared says nothing of them. */}
+      {content.watches && (
+        <div className="grid gap-1.5" data-testid="registry-watches">
+          <h3 className="m-0 text-sm font-semibold">Watches</h3>
+          {content.watches.length === 0 && <Empty>No watches.</Empty>}
+          {content.watches.map((w, i) => (
+            <div key={i} className={record}>
+              <p className="m-0 flex flex-wrap items-center gap-2 font-medium">
+                {ownerWords(w.label)}
+                {w.needsChats && <Pill tone="muted">You pick the chats</Pill>}
+              </p>
+              <Meta>
+                <span>On {displayName(w.source.integration)}</span>
+                <span>Every {w.everyMinutes} min</span>
+                {!w.enabled && <span>Starts off</span>}
+              </Meta>
+              <p className="m-0 text-sm">
+                <span className="text-muted-foreground">Looks for: </span>
+                {w.choices.map(ownerWords).join("; ")}
+              </p>
+              <Clamp lines={3}>
+                <span className="text-sm">{w.instruction}</span>
+              </Clamp>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -210,29 +246,48 @@ export function NeedsChecklist({
   );
 }
 
-/** For each trigger that asks for chats: the user's own chats of its integration. */
+/** A trigger or watch that may ask for chats. */
+interface Asking {
+  label: string;
+  integration: string;
+  needsChats: boolean;
+  what: "trigger" | "watch";
+}
+
+export const askingTriggers = (c: ApiRegistryContent): Asking[] =>
+  c.triggers.map((t) => ({ ...t, what: "trigger" }));
+
+export const askingWatches = (c: ApiRegistryContent): Asking[] =>
+  (c.watches ?? []).map((w) => ({
+    label: ownerWords(w.label),
+    integration: w.source.integration,
+    needsChats: w.needsChats,
+    what: "watch",
+  }));
+
+/** For each trigger or watch that asks for chats: the user's own chats of its integration. */
 export function ChatsPicker({
-  triggers,
+  items,
   chats,
   onChange,
 }: {
-  triggers: readonly ApiRegistryTrigger[];
+  items: readonly Asking[];
   chats: readonly (string[] | null)[];
   onChange: (next: (string[] | null)[]) => void;
 }) {
-  const asking = triggers
+  const asking = items
     .map((t, i) => ({ t, i }))
     .filter(({ t }) => t.needsChats);
   if (asking.length === 0) return null;
   return (
     <div className="grid gap-3">
       {asking.map(({ t, i }) => (
-        <TriggerChats
+        <PickChats
           key={i}
-          trigger={t}
+          item={t}
           picked={chats[i] ?? []}
           onChange={(ids) => {
-            const next = triggers.map((_, j) => chats[j] ?? null);
+            const next = items.map((_, j) => chats[j] ?? null);
             next[i] = ids.length > 0 ? ids : null;
             onChange(next);
           }}
@@ -242,29 +297,29 @@ export function ChatsPicker({
   );
 }
 
-function TriggerChats({
-  trigger,
+function PickChats({
+  item,
   picked,
   onChange,
 }: {
-  trigger: ApiRegistryTrigger;
+  item: Asking;
   picked: readonly string[];
   onChange: (ids: string[]) => void;
 }) {
   const [list, setList] = useState<ApiChatChoice[] | "failed" | undefined>();
   useEffect(() => {
     let cancelled = false;
-    api.registryChats(trigger.integration).then(
+    api.registryChats(item.integration).then(
       (l) => !cancelled && setList(l),
       () => !cancelled && setList("failed"),
     );
     return () => {
       cancelled = true;
     };
-  }, [trigger.integration]);
-  const what = trigger.integration === "freshrss" ? "feeds" : "chats";
+  }, [item.integration]);
+  const what = item.integration === "freshrss" ? "feeds" : "chats";
   return (
-    <FieldGroup legend={`“${trigger.label}”: which ${what}?`}>
+    <FieldGroup legend={`“${item.label}”: which ${what}?`}>
       {list === undefined && (
         <p className="m-0 text-sm text-muted-foreground">
           Reading your {what}…
@@ -277,7 +332,7 @@ function TriggerChats({
       )}
       {Array.isArray(list) && list.length === 0 && (
         <p className="m-0 text-sm text-muted-foreground">
-          No {what} yet from {displayName(trigger.integration)}.
+          No {what} yet from {displayName(item.integration)}.
         </p>
       )}
       {Array.isArray(list) &&
@@ -294,7 +349,7 @@ function TriggerChats({
           />
         ))}
       <p className="m-0 text-sm text-muted-foreground">
-        With none picked, this trigger starts off.
+        With none picked, this {item.what} starts off.
       </p>
     </FieldGroup>
   );

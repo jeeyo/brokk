@@ -29,6 +29,8 @@ export const CHOICES_MAX = 5;
 export const CHOICE_MAX_CHARS = 60;
 export const OWNER_NAMES_MAX = 10;
 export const OWNER_NAME_MAX_CHARS = 40;
+/** A longer name of the owner's would not fit in a choice. */
+const NAME_IN_CHOICE_MAX = 30;
 export const WAKES_DEFAULT = 6;
 export const WAKES_MAX = 50;
 
@@ -39,6 +41,11 @@ export const THRESHOLD: Readonly<Record<WatchSensitivity, number>> = {
   low: 0.75,
 };
 export const UNSURE_FROM = 0.25;
+
+/** What a choice calls the owner: their name, as the messages do. */
+export function nameInChoices(ownerName: string): string {
+  return ownerName.length <= NAME_IN_CHOICE_MAX ? ownerName : "the owner";
+}
 
 export interface WatchValues {
   label: string;

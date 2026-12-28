@@ -13,6 +13,7 @@ export interface ChangedParts {
   instructions: boolean;
   timers: boolean;
   triggers: boolean;
+  watches: boolean;
 }
 
 /** One version of a published bot. */
@@ -72,6 +73,8 @@ export interface PublishPreview {
   name: string;
   description: string;
   content: RegistryContent;
+  /** Watches (labels) that work only with the publisher's own ids: not shared. */
+  watchesLeftOut: string[];
   /** The content is the same as the newest version's: nothing to publish. */
   unchanged: boolean;
 }
@@ -79,7 +82,7 @@ export interface PublishPreview {
 /** The answer to an install or an update. */
 export interface InstallResult {
   bot: BotView;
-  /** Triggers that could not be made (labels), e.g. LINE's while LINE triggers are off. */
+  /** Triggers and watches that could not be made (labels), e.g. LINE's while LINE triggers are off. */
   leftOut: string[];
 }
 
@@ -95,13 +98,17 @@ export interface UpdatePreview {
   newNeeds: RegistryNeeds;
   /** For each trigger of the new version: the chats of the bot's trigger of the same label, or null. */
   chats: (string[] | null)[];
+  /** The same for each watch of the new version. */
+  watchChats: (string[] | null)[];
 }
 
-/** Body of an install: what the installer granted, and each trigger's chats. */
+/** Body of an install: what the installer granted, and each trigger's and watch's chats. */
 export interface InstallInput {
   grants: RegistryNeeds;
   /** One entry per trigger of the version, in order; null for none. */
   chats?: (string[] | null)[];
+  /** One entry per watch of the version, in order; null for none. */
+  watchChats?: (string[] | null)[];
 }
 
 /** Body of an update: the version, every new need, and each trigger's chats. */

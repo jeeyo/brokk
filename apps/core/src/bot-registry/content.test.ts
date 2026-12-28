@@ -2,6 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { TimerRow, TriggerRow } from "../schedules/store.js";
+import { CALDAV_DECLARATION } from "@brokk/integration-api";
+import type { WatchRow } from "../watches/store.js";
 import {
   changedParts,
   contentOf,
@@ -13,6 +15,7 @@ import {
   sameNeeds,
   slugOf,
 } from "./content.js";
+import { watchBody } from "./watches.js";
 
 const at = "2026-12-01T00:00:00.000Z";
 
@@ -64,7 +67,46 @@ const bot = {
   toolGrants: ["shell"],
   timers: [timer()],
   triggers: [trigger()],
+  watches: [] as WatchRow[],
+  publisher: {
+    ownerName: "Al",
+    declaration: (n: string) =>
+      n === "caldav" ? CALDAV_DECLARATION : undefined,
+  },
 };
+
+const watch = (over: Partial<WatchRow> = {}): WatchRow => ({
+  id: "w1",
+  bot_id: "b1",
+  label: "Needs Al",
+  source: {
+    kind: "events",
+    integration: "line",
+    filter: {
+      chatKind: null,
+      chatIds: ["chat-42"],
+      excludeChatIds: ["chat-7"],
+      fromOwner: null,
+      mentionsOwner: null,
+      kinds: null,
+    },
+  },
+  choices: ["asks al a question", "also invites Ally", "ถามสมชายเรื่องงาน"],
+  owner_names: ["สมชาย"],
+  sensitivity: "normal",
+  instruction: "Tell the owner.",
+  every_minutes: 15,
+  hours: { from: "07:00", to: "23:00" },
+  max_wakes_per_day: 12,
+  enabled: true,
+  paused_at: null,
+  failure_streak: 0,
+  scan_seq: 0,
+  last_checked_at: null,
+  created_at: at,
+  updated_at: at,
+  ...over,
+});
 
 describe("contentOf", () => {
   it("never carries the publisher's chats; a trigger that listed chats asks for them", () => {
@@ -99,6 +141,104 @@ describe("contentOf", () => {
   });
 });
 
+describe("a published watch", () => {
+  const shared = (w: WatchRow) =>
+    contentOf({ ...bot, watches: [w] }).watches?.[0];
+  const owner = { ownerNames: [], chatIds: null };
+
+  it("carries neither the publisher's names nor their chats", () => {
+    const w = shared(watch());
+    expect(w).toMatchObject({ label: "Needs {owner}", needsChats: true });
+    // Part of another Latin word is not the name; Thai has no spaces.
+    expect(w?.choices).toEqual([
+      "asks {owner} a question",
+      "also invites Ally",
+      "ถาม{owner}เรื่องงาน",
+    ]);
+    const text = JSON.stringify(w);
+    for (const own of ["chat-42", "chat-7", "สมชาย"])
+      expect(text).not.toContain(own);
+  });
+
+  it("keeps a read's dates and drops the publisher's calendar", () => {
+    const w = shared(
+      watch({
+        source: {
+          kind: "read",
+          integration: "caldav",
+          read: "events_between",
+          input: { from: "today", to: "today+7d", collection: "al/private" },
+        },
+      }),
+    );
+    expect(w?.source).toEqual({
+      kind: "read",
+      integration: "caldav",
+      read: "events_between",
+      input: { from: "today", to: "today+7d" },
+    });
+  });
+
+  it("leaves out a watch that works only with the publisher's own id", () => {
+    expect(
+      shared(
+        watch({
+          source: {
+            kind: "read",
+            integration: "caldav",
+            read: "get_item",
+            input: { itemRef: "al/private/1.ics" },
+          },
+        }),
+      ),
+    ).toBeUndefined();
+  });
+
+  it("names the installer, and is off until they pick the chats it asks for", () => {
+    const w = shared(watch());
+    if (!w) throw new Error("not shared");
+    // `$&` would be special in a replacement string.
+    expect(watchBody(w, { ...owner, ownerName: "Bee $&" })).toMatchObject({
+      label: "Needs Bee $&",
+      choices: [
+        "asks Bee $& a question",
+        "also invites Ally",
+        "ถามBee $&เรื่องงาน",
+      ],
+      enabled: false,
+    });
+    expect(
+      watchBody(w, { ...owner, ownerName: "Bee", chatIds: ["mine"] }).enabled,
+    ).toBe(true);
+    const long = watchBody(w, { ...owner, ownerName: "B".repeat(40) });
+    expect(long.choices[0]).toBe("asks the owner a question");
+  });
+
+  it("is unchanged under another name, and differs from a version without watches", () => {
+    const published = contentOf({ ...bot, watches: [watch()] });
+    const installed = contentOf({
+      ...bot,
+      publisher: { ...bot.publisher, ownerName: "Bee" },
+      watches: [
+        watch({
+          label: "Needs Bee",
+          choices: [
+            "asks Bee a question",
+            "also invites Ally",
+            "ถามBeeเรื่องงาน",
+          ],
+          owner_names: [],
+        }),
+      ],
+    });
+    // "Bee" runs into Thai letters, which do not make it another word.
+    expect(changedParts(published, installed).watches).toBe(false);
+    const { watches: _, ...old } = published;
+    expect(sameContent(old, published)).toBe(false);
+    expect(sameContent(old, contentOf(bot))).toBe(true);
+  });
+});
+
 describe("changedParts", () => {
   const installed = contentOf(bot);
 
@@ -113,6 +253,7 @@ describe("changedParts", () => {
       instructions: false,
       timers: false,
       triggers: false,
+      watches: false,
     });
   });
 
@@ -126,6 +267,7 @@ describe("changedParts", () => {
       instructions: true,
       timers: true,
       triggers: false,
+      watches: false,
     });
   });
 
@@ -162,6 +304,7 @@ describe("sameContent", () => {
       instructions: false,
       timers: false,
       triggers: false,
+      watches: false,
     });
   });
 

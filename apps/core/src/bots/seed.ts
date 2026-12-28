@@ -29,7 +29,11 @@ import { DEFAULT_FILTER } from "../schedules/filter.js";
 import { insertTimer } from "../schedules/store.js";
 import type { SandboxManager } from "../sandbox/manager.js";
 import { claimForGrants } from "../sandbox/volumes.js";
-import { insertWatch, type WatchValues } from "../watches/store.js";
+import {
+  insertWatch,
+  nameInChoices,
+  type WatchValues,
+} from "../watches/store.js";
 import { insertBot } from "./store.js";
 
 const log = getLogger("bots");
@@ -62,9 +66,6 @@ export const BUTLER_TIMERS = [
   },
 ];
 
-/** Longer names would not fit in a choice (CHOICE_MAX_CHARS). */
-const NAME_MAX_CHARS = 30;
-
 /**
  * The watch on LINE. The decision model judges best when a choice names the
  * owner as the messages do. The owner's own messages count too: "see you on
@@ -72,7 +73,7 @@ const NAME_MAX_CHARS = 30;
  * the watch is made switched off, and switching it on starts it afresh.
  */
 export function butlerWatch(ownerName: string, on: boolean): WatchValues {
-  const name = ownerName.length <= NAME_MAX_CHARS ? ownerName : "the owner";
+  const name = nameInChoices(ownerName);
   return {
     label: "Needs you, or a date",
     source: {

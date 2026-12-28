@@ -38,6 +38,7 @@ const SETTING_KEYS = ["targetCalendar", "targetTaskList"] as const;
 
 export interface BotRowRaw {
   id: string;
+  user_id: string;
   name: string;
   instructions: string;
   instructions_default_version: string | null;
