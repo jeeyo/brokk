@@ -29,6 +29,8 @@ const timer = (over: Partial<TimerRow> = {}): TimerRow => ({
   paused_at: null,
   failure_streak: 0,
   last_due_at: null,
+  retry_at: null,
+  retry_count: 0,
   created_at: at,
   updated_at: at,
   ...over,

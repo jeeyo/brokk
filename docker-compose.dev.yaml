@@ -162,6 +162,8 @@ services:
       # (POST /api/test/clock) the journey tests use. Local stack only.
       BROKK_TRACE_URL_TEMPLATE: https://grafana.example.test/trace/{traceId}
       BROKK_TEST_CLOCK: "on"
+      # Timers start exactly at their time, so setting the clock starts them.
+      BROKK_TIMER_SPREAD_SECONDS: "0"
       # Unset: telemetry is not sent; log lines go to stdout.
       # OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
     ports:

@@ -99,6 +99,7 @@ describe.skipIf(!adminUrl)(
       setClock(clock);
       config = {
         ...RUNS_DEFAULTS,
+        timerSpreadSeconds: 0,
         harnessUrl: "",
         harnessPassword: "",
         workspaceUrl: "",
@@ -573,6 +574,132 @@ describe.skipIf(!adminUrl)(
       await event();
       expect((await triggerTick(ctx)).queued).toHaveLength(1);
     }, 30_000);
+
+    // ------------------------------------------------------------ spread and retries
+
+    it("starts timers set to the same time apart, each once and within the spread, and keeps the set time as due", async () => {
+      config.timerSpreadSeconds = 120;
+      clock.set(bkk("05:00"));
+      const b = await bot();
+      // Delays of 0, 45 and 119 seconds: the id's first part, modulo 120.
+      const ids = ["00000000", "0000002d", "00000077"].map(
+        (x) => `${x}-0000-4000-8000-000000000000`,
+      );
+      for (const id of ids) {
+        const t = await services.schedules.createTimer(b, {
+          label: "S",
+          schedule: { times: ["06:00"], days: null },
+          instruction: "Summarize.",
+        });
+        await core.sql`delete from timer_marks where timer_id = ${t.id}`;
+        await core.sql`update timers set id = ${id} where id = ${t.id}`;
+      }
+      const started: number[] = [];
+      for (let s = 0; s <= 150; s += 30) {
+        clock.set(new Date(bkk("06:00").getTime() + s * 1000));
+        started.push((await timerTick(ctx)).queued.length);
+      }
+      expect(started).toEqual([1, 0, 1, 0, 1, 0]);
+      const due = await core.sql<{ last_due_at: string }[]>`
+        select last_due_at from timers`;
+      for (const d of due)
+        expect(new Date(d.last_due_at)).toEqual(bkk("06:00"));
+    });
+
+    /** A 06:00 timer, with its first run already failed at 06:00. */
+    async function failedTimer(script: FakeStep[] = [{ hang: true }]) {
+      clock.set(bkk("05:00"));
+      const b = await bot();
+      const t = await services.schedules.createTimer(b, {
+        label: "S",
+        schedule: { times: ["06:00"], days: null },
+        instruction: "Summarize.",
+      });
+      const e = await event();
+      clock.set(bkk("06:00"));
+      expect((await timerTick(ctx)).queued).toHaveLength(1);
+      scripts["timer"] = [script];
+      await worker.tick();
+      expect(must(await lastRun("timer"))["status"]).toBe("failed");
+      const row = async () =>
+        must(
+          (
+            await core.sql<
+              {
+                retry_at: string | null;
+                retry_count: number;
+                failure_streak: number;
+              }[]
+            >`select retry_at, retry_count, failure_streak from timers where id = ${t.id}`
+          )[0],
+        );
+      return { b, t, e, row };
+    }
+
+    it("tries a failed timer run again after 5, 15 and 45 minutes with the same messages, and counts one failure when all fail", async () => {
+      const { e, row } = await failedTimer();
+      for (const [early, due] of [
+        ["06:04", "06:05"],
+        ["06:19", "06:20"],
+        ["07:04", "07:05"],
+      ] as const) {
+        expect((await row()).failure_streak).toBe(0);
+        clock.set(bkk(early));
+        expect((await timerTick(ctx)).queued).toEqual([]);
+        clock.set(bkk(due));
+        const { queued } = await timerTick(ctx);
+        expect(queued).toHaveLength(1);
+        // Once, however often the scheduler looks.
+        expect((await timerTick(ctx)).queued).toEqual([]);
+        scripts["timer"] = [[{ hang: true }]];
+        await worker.tick();
+        const reads = await core.sql<{ event_seqs: string[] }[]>`
+          select event_seqs from run_reads
+          where run_id = ${must(queued[0])} and source = 'batch'`;
+        expect(reads[0]?.event_seqs.map(Number)).toEqual([e.seq]);
+      }
+      expect(await row()).toMatchObject({ retry_at: null, failure_streak: 1 });
+      clock.set(bkk("12:00"));
+      expect((await timerTick(ctx)).queued).toEqual([]);
+      // The next set time starts afresh.
+      clock.set(bkk("06:00", 19));
+      expect((await timerTick(ctx)).queued).toHaveLength(1);
+      expect((await row()).retry_count).toBe(0);
+    }, 30_000);
+
+    it("stops trying once a retry succeeds", async () => {
+      const { row } = await failedTimer();
+      clock.set(bkk("06:05"));
+      await timerTick(ctx);
+      scripts["timer"] = [[{ text: "done" }]];
+      await worker.tick();
+      expect(must(await lastRun("timer"))["status"]).toBe("succeeded");
+      expect(await row()).toMatchObject({
+        retry_at: null,
+        retry_count: 0,
+        failure_streak: 0,
+      });
+    });
+
+    it("does not try a run again that already posted, and counts its failure", async () => {
+      const { row } = await failedTimer([
+        { tool: "feed_post", args: { text: "summary" } },
+        { hang: true },
+      ]);
+      expect(await count("feed_posts")).toBe(1);
+      expect(await row()).toMatchObject({ retry_at: null, failure_streak: 1 });
+    });
+
+    it("drops a waiting retry when the timer is switched off or its times change", async () => {
+      const { t, row } = await failedTimer();
+      expect((await row()).retry_at).not.toBeNull();
+      await services.schedules.updateTimer(t.id, { label: "New name" });
+      expect((await row()).retry_at).not.toBeNull();
+      await services.schedules.updateTimer(t.id, { enabled: false });
+      await services.schedules.updateTimer(t.id, { enabled: true });
+      clock.set(bkk("06:05"));
+      expect((await timerTick(ctx)).queued).toEqual([]);
+    });
 
     // ------------------------------------------------------------ output and stamp
 

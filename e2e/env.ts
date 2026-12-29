@@ -216,6 +216,8 @@ export const coreEnv: Record<string, string> = {
   // Phase 8: brokk-core's test clock control, POST /api/test/clock.
   // Test stack only.
   BROKK_TEST_CLOCK: "on",
+  // The tests set the clock to a timer's time and expect it to start.
+  BROKK_TIMER_SPREAD_SECONDS: "0",
   // The tests start runs from the LINE fake's messages with triggers.
   BROKK_LINE_TRIGGERS: "on",
 };

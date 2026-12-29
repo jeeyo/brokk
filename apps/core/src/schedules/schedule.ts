@@ -119,6 +119,15 @@ export function latestDue(
   return undefined;
 }
 
+/**
+ * How long after its set time a timer starts, below `spreadSeconds`. Taken
+ * from its id, so it is the same every time and differs between timers.
+ */
+export function startDelayMs(timerId: string, spreadSeconds: number): number {
+  if (spreadSeconds <= 0) return 0;
+  return (parseInt(timerId.slice(0, 8), 16) % spreadSeconds) * 1000;
+}
+
 /** The next due time strictly after `now`, for display. */
 export function nextDue(
   schedule: TimerSchedule,

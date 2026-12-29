@@ -470,6 +470,11 @@ export const featureParts: Readonly<Record<Feature, PartSpec>> = {
         check: isWholeNumber,
       },
       {
+        name: "BROKK_TIMER_SPREAD_SECONDS",
+        required: false,
+        check: isWholeNumber,
+      },
+      {
         name: "BROKK_LATE_ARRIVAL_MINUTES",
         required: false,
         check: isWholeNumber,
@@ -545,6 +550,8 @@ export interface RunsConfig {
   checkpointMaxChars: number;
   checkpointDeadlineSeconds: number;
   timerSkipMinutes: number;
+  /** Timers start up to this long after their set time, so that those set to the same time do not start together. 0: exactly on time. */
+  timerSpreadSeconds: number;
   triggerCollectSeconds: number;
   lateArrivalMinutes: number;
   requestExpiryDays: number;
@@ -588,6 +595,7 @@ export const RUNS_DEFAULTS = {
   checkpointMaxChars: 8_000,
   checkpointDeadlineSeconds: 900,
   timerSkipMinutes: 30,
+  timerSpreadSeconds: 120,
   triggerCollectSeconds: 300,
   lateArrivalMinutes: 10,
   requestExpiryDays: 7,
@@ -636,6 +644,7 @@ export function runsConfig(
       d.checkpointDeadlineSeconds,
     ),
     timerSkipMinutes: num("BROKK_TIMER_SKIP_MINUTES", d.timerSkipMinutes),
+    timerSpreadSeconds: num("BROKK_TIMER_SPREAD_SECONDS", d.timerSpreadSeconds),
     triggerCollectSeconds: num(
       "BROKK_TRIGGER_COLLECT_SECONDS",
       d.triggerCollectSeconds,

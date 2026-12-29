@@ -1,7 +1,14 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { ServiceError } from "../services.js";
 import { checkFilter, filterText, matchesFilter } from "./filter.js";
-import { checkSchedule, latestDue, nextDue, scheduleText } from "./schedule.js";
+import {
+  checkSchedule,
+  latestDue,
+  nextDue,
+  scheduleText,
+  startDelayMs,
+} from "./schedule.js";
 import { localToInstant } from "./time.js";
 
 const TZ = "Asia/Bangkok";
@@ -133,5 +140,17 @@ describe("trigger filters", () => {
     expect(filterText(checkFilter({ chatIds: ["c1"] }), { c1: "Family" })).toBe(
       "Group chats; only Family; not your own messages",
     );
+  });
+});
+
+describe("startDelayMs", () => {
+  it("is the same for a timer every time, below the spread, and differs between timers", () => {
+    const ids = Array.from({ length: 200 }, () => randomUUID());
+    const delays = ids.map((id) => startDelayMs(id, 120));
+    expect(ids.map((id) => startDelayMs(id, 120))).toEqual(delays);
+    expect(Math.min(...delays)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...delays)).toBeLessThan(120_000);
+    expect(new Set(delays).size).toBeGreaterThan(20);
+    expect(startDelayMs(ids[0] ?? "", 0)).toBe(0);
   });
 });

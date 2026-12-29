@@ -14,7 +14,10 @@ import {
   type RunOrigin,
   type RunStatus,
 } from "../services.js";
-import { applyRunOutcome } from "../schedules/quarantine.js";
+import {
+  applyRunOutcome,
+  type OutcomeConfig,
+} from "../schedules/quarantine.js";
 import type { RunEventBus } from "./events.js";
 import { addTurn, STOPPED_LINE } from "./turns.js";
 import { dailyLimitOf } from "../users/limits.js";
@@ -261,7 +264,7 @@ export async function requeueWaiting(q: Q, botId: string): Promise<string[]> {
 export async function failWaiting(
   sql: Sql,
   which: { botId: string } | { runId: string } | { waitMaxMinutes: number },
-  pauseAfter: number,
+  config: OutcomeConfig,
   bus?: RunEventBus,
 ): Promise<string[]> {
   const ended: string[] = [];
@@ -286,13 +289,7 @@ export async function failWaiting(
           ended_at = ${iso(now())}::timestamptz
         where id = ${run.id} and status = 'waiting_sandbox' returning id`;
       if (r.length === 0) return false;
-      await applyRunOutcome(
-        tx,
-        run,
-        "failed",
-        "sandbox_unavailable",
-        pauseAfter,
-      );
+      await applyRunOutcome(tx, run, "failed", "sandbox_unavailable", config);
       return true;
     });
     if (!done) continue;

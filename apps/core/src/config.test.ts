@@ -130,6 +130,7 @@ describe("loadConfig", () => {
       lateArrivalMinutes: 10,
       requestExpiryDays: 7,
       pauseAfterFailures: 3,
+      timerSpreadSeconds: 120,
       botDefaultsDir: "/app/bots",
       timeZone: "Asia/Bangkok",
     });

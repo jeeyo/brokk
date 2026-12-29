@@ -175,6 +175,7 @@ describe.skipIf(!adminUrl)("lane A phase 6 on PostgreSQL 17", () => {
     setClock(clock);
     config = {
       ...RUNS_DEFAULTS,
+      timerSpreadSeconds: 0,
       harnessUrl: "",
       harnessPassword: "",
       workspaceUrl: "",

@@ -337,13 +337,7 @@ export class RunWorker {
     await this.d.harness
       .removeDirectory(run.id)
       .catch(() => this.cleanupFailed("directory"));
-    await applyRunOutcome(
-      this.d.sql,
-      run,
-      "failed",
-      failure,
-      this.d.config.pauseAfterFailures,
-    );
+    await applyRunOutcome(this.d.sql, run, "failed", failure, this.d.config);
     log.warn("run.ended", {
       "run.id": run.id,
       "run.origin": run.origin,
@@ -565,12 +559,7 @@ export class RunWorker {
     });
     const max = d.sandbox?.config.maxWaits ?? 3;
     if (waits >= max || !d.sandbox) {
-      await failWaiting(
-        d.sql,
-        { runId: run.id },
-        d.config.pauseAfterFailures,
-        d.bus,
-      );
+      await failWaiting(d.sql, { runId: run.id }, d.config, d.bus);
       return;
     }
     d.bus.emit(run.id, { type: "status", status: "waiting_sandbox" });
@@ -580,12 +569,7 @@ export class RunWorker {
     >`select status, view_since from sandboxes where bot_id = ${run.bot_id}`;
     const sb = rows[0];
     if (sb?.status === "failed")
-      await failWaiting(
-        d.sql,
-        { botId: run.bot_id },
-        d.config.pauseAfterFailures,
-        d.bus,
-      );
+      await failWaiting(d.sql, { botId: run.bot_id }, d.config, d.bus);
     else if (sb?.status === "ready" && sb.view_since === null)
       await d.sandbox.available(run.bot_id);
   }
@@ -1051,13 +1035,7 @@ export class RunWorker {
       if (status === "succeeded" && run.origin === "timer" && run.timer_id) {
         await moveMarks(tx, run.id, run.timer_id);
       }
-      await applyRunOutcome(
-        tx,
-        run,
-        status,
-        failure,
-        d.config.pauseAfterFailures,
-      );
+      await applyRunOutcome(tx, run, status, failure, d.config);
       if (run.origin === "owner" && run.conversation_id && output) {
         const turn = await addReplyTurn(
           tx,
