@@ -46,6 +46,9 @@ export interface ManagerDeps {
   bus?: RunEventBus | undefined;
   /** BROKK_PAUSE_AFTER_FAILURES, for runs that fail while waiting. */
   pauseAfterFailures: number;
+  /** For the retry of a timer whose run failed while waiting. */
+  timeZone: string;
+  timerSpreadSeconds: number;
   /** Tells the worker runs were queued. */
   poke?: (() => void) | undefined;
   /** Pause between readiness checks. Default 2 000 ms. */
@@ -399,12 +402,9 @@ export class SandboxManager {
             "bot.id": botId,
             "error.type": code,
           });
-          await failWaiting(
-            this.d.sql,
-            { botId },
-            this.d.pauseAfterFailures,
-            this.d.bus,
-          ).catch(() => {});
+          await failWaiting(this.d.sql, { botId }, this.d, this.d.bus).catch(
+            () => {},
+          );
           await this.slotFreed();
           throw new BackendError("create_failed");
         }
@@ -597,7 +597,7 @@ export class SandboxManager {
     await failWaiting(
       this.d.sql,
       { waitMaxMinutes: this.d.config.waitMaxMinutes },
-      this.d.pauseAfterFailures,
+      this.d,
       this.d.bus,
     );
   }

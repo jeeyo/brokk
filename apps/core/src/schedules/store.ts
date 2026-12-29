@@ -47,6 +47,8 @@ export interface TimerRow {
   paused_at: string | null;
   failure_streak: number;
   last_due_at: string | null;
+  retry_at: string | null;
+  retry_count: number;
   created_at: string;
   updated_at: string;
 }
@@ -251,9 +253,12 @@ export async function updateTimerRow(
   const cur = await timerRow(q, id, true);
   if (!cur) throw new ServiceError("not_found");
   const next = { ...valuesOfTimer(cur), ...c };
+  // A waiting retry belongs to the old times, or to before it was switched off.
+  const dropRetry = c.schedule !== undefined || c.enabled !== undefined;
   await q`
     update timers set label = ${next.label}, schedule = ${json(next.schedule)}::jsonb,
       instruction = ${next.instruction}, enabled = ${next.enabled},
+      retry_at = case when ${dropRetry} then null else retry_at end,
       updated_at = ${iso(now())}::timestamptz
     where id = ${id}`;
 }
@@ -372,7 +377,8 @@ export async function updateTriggerRow(
 
 export async function resumeTimerRow(q: Q, id: string): Promise<void> {
   const rows = await q`
-    update timers set paused_at = null, failure_streak = 0, updated_at = ${iso(now())}::timestamptz
+    update timers set paused_at = null, failure_streak = 0,
+      retry_at = null, retry_count = 0, updated_at = ${iso(now())}::timestamptz
     where id = ${id} returning id`;
   if (rows.length === 0) throw new ServiceError("not_found");
 }

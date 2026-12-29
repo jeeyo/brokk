@@ -314,6 +314,8 @@ async function main(): Promise<void> {
         instruments: si,
         bus,
         pauseAfterFailures: runs.pauseAfterFailures,
+        timeZone: runs.timeZone,
+        timerSpreadSeconds: runs.timerSpreadSeconds,
         poke: () => holderPoke.poke?.(),
       });
       relay = new ScreenRelay(manager);

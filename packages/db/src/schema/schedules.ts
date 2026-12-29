@@ -74,6 +74,10 @@ export const timers = pgTable(
     pausedAt: timestamptz("paused_at"),
     failureStreak: integer("failure_streak").notNull().default(0),
     lastDueAt: timestamptz("last_due_at"),
+    /** When a failed run is tried again; null when no retry waits. */
+    retryAt: timestamptz("retry_at"),
+    /** Retries planned since `last_due_at`. */
+    retryCount: integer("retry_count").notNull().default(0),
     createdAt: timestamptz("created_at")
       .notNull()
       .default(sql`now()`),

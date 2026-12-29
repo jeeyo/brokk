@@ -410,7 +410,7 @@ function Paused({
     <div className="flex flex-wrap items-center gap-2">
       <Pill tone="warn">Paused</Pill>
       <span className="text-sm text-muted-foreground">
-        after {failureStreak} failed runs, {formatDateTime(pausedAt)}
+        after {failureStreak} failures in a row, {formatDateTime(pausedAt)}
       </span>
       <Button
         variant="outline"

@@ -144,6 +144,7 @@ describe.skipIf(!adminUrl)("lane A memory on PostgreSQL 17", () => {
     setClock(clock);
     config = {
       ...RUNS_DEFAULTS,
+      timerSpreadSeconds: 0,
       harnessUrl: "",
       harnessPassword: "",
       workspaceUrl: "",

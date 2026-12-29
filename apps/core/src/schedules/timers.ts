@@ -1,11 +1,14 @@
-// Timers coming due (addendum, "Coming due"). Runs every 30 seconds.
+// Timers coming due (addendum, "Coming due"), and failed timer runs whose
+// retry is due (retry.ts). Runs every 30 seconds. Each timer starts a little
+// after its set time (startDelayMs), so that many set to the same time do not
+// all reach the model server at once.
 
 import { getLogger } from "@brokk/telemetry";
 import { now } from "../clock.js";
 import type { RunsContext } from "../runs/context.js";
 import { insertRun } from "../runs/queue.js";
 import { iso } from "../runs/sql.js";
-import { latestDue } from "./schedule.js";
+import { latestDue, startDelayMs } from "./schedule.js";
 import type { TimerRow } from "./store.js";
 
 const log = getLogger("schedules");
@@ -26,8 +29,20 @@ export async function timerTick(
   const skipMs = ctx.config.timerSkipMinutes * 60_000;
   for (const t of timers) {
     const after = new Date(t.last_due_at ?? t.created_at);
-    const due = latestDue(t.schedule, at, after, ctx.config.timeZone);
-    if (!due) continue;
+    const delayMs = startDelayMs(t.id, ctx.config.timerSpreadSeconds);
+    const due = latestDue(
+      t.schedule,
+      new Date(at.getTime() - delayMs),
+      after,
+      ctx.config.timeZone,
+    );
+    if (!due) {
+      if (t.retry_at && new Date(t.retry_at).getTime() <= at.getTime()) {
+        const id = await queueRetry(ctx, t.id, at);
+        if (id) out.queued.push(id);
+      }
+      continue;
+    }
     await ctx.sql.begin(async (tx) => {
       const locked = await tx<
         TimerRow[]
@@ -39,7 +54,7 @@ export async function timerTick(
         new Date(cur.last_due_at).getTime() >= due.getTime()
       )
         return;
-      if (at.getTime() - due.getTime() > skipMs) {
+      if (at.getTime() - due.getTime() - delayMs > skipMs) {
         const id = await insertRun(tx, {
           botId: cur.bot_id,
           origin: "timer",
@@ -67,13 +82,37 @@ export async function timerTick(
           botId: cur.bot_id,
           origin: "timer",
           timerId: cur.id,
-          startBy: new Date(due.getTime() + skipMs),
+          startBy: new Date(due.getTime() + delayMs + skipMs),
           instruction: cur.instruction,
         });
         out.queued.push(id);
       }
-      await tx`update timers set last_due_at = ${iso(due)}::timestamptz where id = ${cur.id}`;
+      await tx`update timers set last_due_at = ${iso(due)}::timestamptz,
+        retry_at = null, retry_count = 0 where id = ${cur.id}`;
     });
   }
   return out;
+}
+
+/** Queues the retry of a timer's failed run, unless it was dropped meanwhile. */
+async function queueRetry(
+  ctx: Pick<RunsContext, "sql" | "config">,
+  timerId: string,
+  at: Date,
+): Promise<string | undefined> {
+  return ctx.sql.begin(async (tx) => {
+    const [cur] = await tx<TimerRow[]>`
+      update timers set retry_at = null
+      where id = ${timerId} and enabled and paused_at is null
+        and retry_at <= ${iso(at)}::timestamptz
+      returning *`;
+    if (!cur) return undefined;
+    return insertRun(tx, {
+      botId: cur.bot_id,
+      origin: "timer",
+      timerId: cur.id,
+      startBy: new Date(at.getTime() + ctx.config.timerSkipMinutes * 60_000),
+      instruction: cur.instruction,
+    });
+  });
 }

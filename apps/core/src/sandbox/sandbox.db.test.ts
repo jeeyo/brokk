@@ -166,6 +166,8 @@ describe.skipIf(!adminUrl)("Phase 7 sandboxes on PostgreSQL 17", () => {
       instruments: createSandboxInstruments(),
       bus,
       pauseAfterFailures: 3,
+      timeZone: "Asia/Bangkok",
+      timerSpreadSeconds: 0,
       readyPollMs: 5,
     });
     relay = new ScreenRelay(manager);
